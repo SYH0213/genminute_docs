@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 Minute AI 문서 가이드 - Minute AI Documentation</title>
+    <link rel="stylesheet" href="assets/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>📚 Minute AI</h2>
+            <p>문서 가이드</p>
+        </div>
+        <nav class="nav-menu">
+            
+        <a href="01_overview.html" class="nav-item ">
+            <span class="nav-title">01. 개요</span>
+            <span class="nav-time">5분</span>
+        </a>
+        
+        <a href="02_architecture.html" class="nav-item ">
+            <span class="nav-title">02. 아키텍처</span>
+            <span class="nav-time">15분</span>
+        </a>
+        
+        <a href="03_authentication.html" class="nav-item ">
+            <span class="nav-title">03. 인증</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="04_file_upload_stt.html" class="nav-item ">
+            <span class="nav-title">04. 파일 업로드 & STT</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="05_summarization_minutes.html" class="nav-item ">
+            <span class="nav-title">05. 요약 & 회의록</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="06_chatbot_rag.html" class="nav-item ">
+            <span class="nav-title">06. 챗봇 (RAG)</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="07_database.html" class="nav-item ">
+            <span class="nav-title">07. 데이터베이스</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="08_routes_detail.html" class="nav-item ">
+            <span class="nav-title">08. 라우트 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="09_utils_detail.html" class="nav-item ">
+            <span class="nav-title">09. 유틸리티 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="10_services_detail.html" class="nav-item ">
+            <span class="nav-title">10. 서비스 상세</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="11_api_specification.html" class="nav-item ">
+            <span class="nav-title">11. API 명세</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        <a href="12_code_review_checklist.html" class="nav-item ">
+            <span class="nav-title">12. 코드 리뷰</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        </nav>
+    </aside>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="content">
+        <article class="markdown-body">
+            <h1>📚 Minute AI 문서 가이드</h1>
+<p>이 폴더는 <strong>Minute AI 프로젝트의 전체 문서</strong>를 담고 있습니다.</p>
+<hr>
+<h2>🎯 사용 방법</h2>
+<h3>1️⃣ <strong>브라우저로 문서 보기</strong></h3>
+<pre><code class="language-bash"><h1>1. 이 폴더 위치로 이동</h1>
+cd docs/
+
+<h1>2. index.html 파일을 브라우저로 열기</h1>
+<h1>(Windows)</h1>
+start index.html
+
+<h1>(Mac)</h1>
+open index.html
+
+<h1>(Linux)</h1>
+xdg-open index.html
+</code></pre>
+<p>또는 <strong>파일 탐색기에서 <code>index.html</code>을 더블클릭</strong>하세요!</p>
+<hr>
+<h3>2️⃣ <strong>로컬 서버로 실행</strong> (추천)</h3>
+<p>더 나은 경험을 위해 간단한 HTTP 서버를 사용할 수 있습니다:</p>
+<pre><code class="language-bash"><h1>Python 3 내장 서버 (포트 8000)</h1>
+python3 -m http.server 8000
+
+<h1>그 다음 브라우저에서:</h1>
+<h1>http://localhost:8000</h1>
+</code></pre>
+<hr>
+<h2>📂 폴더 구조</h2>
+<pre><code class="language-">docs/
+├── index.html                 # 📌 메인 페이지 (여기서 시작!)
+├── 01_overview.html           # 개요
+├── 02_architecture.html       # 아키텍처
+├── ...                        # (12개 문서)
+│
+├── assets/                    # 정적 파일
+│   └── css/
+│       └── main.css           # 스타일시트
+│
+├── *.md                       # 원본 Markdown 파일들
+└── README.md                  # 이 파일
+</code></pre>
+<hr>
+<h2>📋 문서 목록</h2>
+<table>
+<thead><tr>
+<th>번호</th>
+<th>제목</th>
+<th>레벨</th>
+<th>읽기 시간</th>
+<th>설명</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>프로젝트 개요</td>
+<td>레벨 1</td>
+<td>5분</td>
+<td>처음 접하는 사람을 위한 빠른 가이드</td>
+</tr>
+<tr>
+<td>02</td>
+<td>시스템 아키텍처</td>
+<td>레벨 2</td>
+<td>15분</td>
+<td>전체 구조와 계층별 역할</td>
+</tr>
+<tr>
+<td>03</td>
+<td>인증 시스템</td>
+<td>레벨 3</td>
+<td>30분</td>
+<td>Firebase 인증 및 권한 관리</td>
+</tr>
+<tr>
+<td>04</td>
+<td>파일 업로드 & STT</td>
+<td>레벨 3</td>
+<td>30분</td>
+<td>Gemini STT 처리</td>
+</tr>
+<tr>
+<td>05</td>
+<td>요약 & 회의록</td>
+<td>레벨 3</td>
+<td>30분</td>
+<td>AI 요약 및 회의록 생성</td>
+</tr>
+<tr>
+<td>06</td>
+<td>챗봇 (RAG)</td>
+<td>레벨 3</td>
+<td>30분</td>
+<td>RAG 기반 질의응답</td>
+</tr>
+<tr>
+<td>07</td>
+<td>데이터베이스</td>
+<td>레벨 3</td>
+<td>30분</td>
+<td>SQLite & ChromaDB 스키마</td>
+</tr>
+<tr>
+<td>08</td>
+<td>라우트 상세</td>
+<td>레벨 4</td>
+<td>1시간</td>
+<td>모든 HTTP 엔드포인트 분석</td>
+</tr>
+<tr>
+<td>09</td>
+<td>유틸리티 상세</td>
+<td>레벨 4</td>
+<td>1시간</td>
+<td>utils/ 헬퍼 함수 및 매니저</td>
+</tr>
+<tr>
+<td>10</td>
+<td>서비스 상세</td>
+<td>레벨 4</td>
+<td>30분</td>
+<td>파일 업로드 서비스 레이어</td>
+</tr>
+<tr>
+<td>11</td>
+<td>API 명세</td>
+<td>레벨 5</td>
+<td>참고</td>
+<td>전체 API 명세서</td>
+</tr>
+<tr>
+<td>12</td>
+<td>코드 리뷰</td>
+<td>레벨 5</td>
+<td>참고</td>
+<td>코드 리뷰 체크리스트</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>🎓 추천 학습 경로</h2>
+<h3><strong>입문자</strong></h3>
+<pre><code class="language-">index.html → 01_overview.html → 02_architecture.html
+</code></pre>
+<h3><strong>백엔드 개발자</strong></h3>
+<pre><code class="language-">02_architecture.html → 관심 기능 (03~07) → 상세 분석 (08~10)
+</code></pre>
+<h3><strong>코드 리뷰어</strong></h3>
+<pre><code class="language-">12_code_review_checklist.html → 08~10 (상세 분석)
+</code></pre>
+<hr>
+<h2>🔄 문서 업데이트 방법</h2>
+<p>원본 Markdown 파일(<code>*.md</code>)을 수정한 후:</p>
+<pre><code class="language-bash"><h1>1. 프로젝트 루트로 이동</h1>
+cd ..
+
+<h1>2. 생성 스크립트 실행</h1>
+python3 generate_docs.py
+
+<h1>3. 브라우저 새로고침</h1>
+</code></pre>
+<hr>
+<h2>💡 특징</h2>
+<ul>
+<li>✅ <strong>사이드바 네비게이션</strong>: 모든 문서를 한눈에</li>
+<li>✅ <strong>코드 하이라이팅</strong>: Prism.js로 구문 강조</li>
+<li>✅ <strong>이전/다음 링크</strong>: 순서대로 읽기 편함</li>
+<li>✅ <strong>반응형 디자인</strong>: 모바일에서도 OK</li>
+<li>✅ <strong>깔끔한 디자인</strong>: 읽기 편한 타이포그래피</li>
+</ul>
+<hr>
+<h2>🛠️ 기술 스택</h2>
+<ul>
+<li><strong>Markdown → HTML 변환</strong>: Python (정규표현식)</li>
+<li><strong>코드 하이라이팅</strong>: <a href="https://prismjs.com/">Prism.js</a></li>
+<li><strong>스타일링</strong>: 순수 CSS (no framework)</li>
+<li><strong>아이콘</strong>: 이모지 (no dependencies)</li>
+</ul>
+<hr>
+<h2>📞 문의</h2>
+<p>문서에 오류가 있거나 개선 제안이 있으면:</p>
+<ol>
+<li><code>../markdown/*.md</code> 파일 수정</li>
+<li><code>python3 generate_docs.py</code> 실행</li>
+<li>Pull Request 생성</li>
+</ol>
+<hr>
+<p><strong>Minute AI Team</strong> 📚✨</p>
+        </article>
+
+        <!-- 이전/다음 페이지 네비게이션 -->
+        <nav class="page-nav">
+            <a href="12_code_review_checklist.html" class="prev">← 이전: 코드 리뷰</a>
+            
+        </nav>
+    </main>
+
+    <!-- JavaScript -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+</body>
+</html>

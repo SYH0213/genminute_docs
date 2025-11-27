@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>05. 요약 및 회의록 생성 시스템 (30분 읽기) - Minute AI Documentation</title>
+    <link rel="stylesheet" href="assets/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>📚 Minute AI</h2>
+            <p>문서 가이드</p>
+        </div>
+        <nav class="nav-menu">
+
+        <a href="index.html" class="nav-item ">
+            <span class="nav-title">00. 홈</span>
+            <span class="nav-time">🏠</span>
+        </a>
+
+        <a href="01_overview.html" class="nav-item ">
+            <span class="nav-title">01. 개요</span>
+            <span class="nav-time">5분</span>
+        </a>
+        
+        <a href="02_architecture.html" class="nav-item ">
+            <span class="nav-title">02. 아키텍처</span>
+            <span class="nav-time">15분</span>
+        </a>
+        
+        <a href="03_authentication.html" class="nav-item ">
+            <span class="nav-title">03. 인증</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="04_file_upload_stt.html" class="nav-item ">
+            <span class="nav-title">04. 파일 업로드 & STT</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="05_summarization_minutes.html" class="nav-item active">
+            <span class="nav-title">05. 요약 & 회의록</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="06_chatbot_rag.html" class="nav-item ">
+            <span class="nav-title">06. 챗봇 (RAG)</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="07_database.html" class="nav-item ">
+            <span class="nav-title">07. 데이터베이스</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="08_routes_detail.html" class="nav-item ">
+            <span class="nav-title">08. 라우트 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="09_utils_detail.html" class="nav-item ">
+            <span class="nav-title">09. 유틸리티 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="10_services_detail.html" class="nav-item ">
+            <span class="nav-title">10. 서비스 상세</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="11_api_specification.html" class="nav-item ">
+            <span class="nav-title">11. API 명세</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        <a href="12_code_review_checklist.html" class="nav-item ">
+            <span class="nav-title">12. 코드 리뷰</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        </nav>
+    </aside>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="content">
+        <article class="markdown-body">
+            <h1>05. 요약 및 회의록 생성 시스템 (30분 읽기)</h1>
+<blockquote><strong>레벨 3</strong>: AI 기반 문서 자동 생성 시스템의 구현 원리와 프롬프트 엔지니어링</blockquote>
+<hr>
+<h2>🎯 이 문서에서 다루는 내용</h2>
+<blockquote>💡 <strong>초보자를 위한 설명</strong></blockquote>
+<blockquote>AI가 회의 내용을 3가지 형태로 자동으로 정리해줘요!</blockquote>
+<blockquote>- <strong>문단 요약</strong>: 긴 대화를 주제별로 간추리기 (예: "예산 논의", "일정 조율")</blockquote>
+<blockquote>- <strong>회의록</strong>: 공식 문서 형태로 정리하기 (회사에 보고할 수 있는 형태!)</blockquote>
+<blockquote>- <strong>마인드맵</strong>: 주제들을 나무 구조로 시각화하기 (한눈에 보기!)</blockquote>
+<ol>
+<li><strong>문단 요약 (Paragraph Summary)</strong>: 대화 → 주제별 요약 (💡 "A가 말했다, B가 말했다" → "예산은 500만원으로 결정")</li>
+<li><strong>회의록 (Meeting Minutes)</strong>: 요약 → 정식 문서 (💡 회사에 제출할 수 있는 공식 회의록!)</li>
+<li><strong>마인드맵 (Mindmap)</strong>: 요약 → 시각화용 키워드 (💡 주제들을 가지처럼 펼쳐서 보여줘요!)</li>
+<li><strong>프롬프트 엔지니어링</strong>: Gemini에게 정확한 출력을 받는 방법 (💡 AI에게 "이렇게 해줘!" 명령하는 기술!)</li>
+<li><strong>데이터 저장 전략</strong>: ChromaDB vs SQLite (💡 어디에 뭘 저장하는지!)</li>
+</ol>
+<hr>
+<h2>📊 전체 플로우 다이어그램</h2>
+<blockquote>🎯 <strong>쉽게 말하면?</strong> → STT가 끝나면 AI가 3단계로 자동 정리해줘요!</blockquote>
+<pre><code class="language-">[STT 완료 + ChromaDB 저장] (💡 음성→글 변환 완료!)
+    ↓
+┌─────────────────────────────────────┐
+│  1. 문단 요약 생성                  │ (💡 주제별로 내용 정리!)
+│     - API: POST /api/summarize      │
+│     - 함수: subtopic_generate()     │
+│     - 모델: Gemini 2.5 Pro          │ (💡 구글 AI가 요약!)
+│     - 저장: ChromaDB (meeting_subtopic) │ (💡 검색용 DB에 저장!)
+└─────────────────────────────────────┘
+    ↓
+┌─────────────────────────────────────┐
+│  2. 마인드맵 키워드 추출            │ (💡 주제들을 나무 구조로!)
+│     - 함수: extract_mindmap_keywords() │
+│     - 모델: Gemini 2.5 Flash        │ (💡 빠른 버전의 AI 사용!)
+│     - 저장: SQLite (meeting_mindmap) │ (💡 일반 DB에 저장!)
+└─────────────────────────────────────┘
+    ↓
+┌─────────────────────────────────────┐
+│  3. 회의록 생성                     │ (💡 공식 문서 형태로 정리!)
+│     - API: POST /api/generate_minutes │
+│     - 함수: generate_minutes()      │
+│     - 모델: Gemini 2.5 Pro          │ (💡 다시 고성능 AI 사용!)
+│     - 저장: SQLite (meeting_minutes) │ (💡 일반 DB에 저장!)
+└─────────────────────────────────────┘
+    (💡 완료! 이제 요약/마인드맵/회의록을 모두 볼 수 있어요!)
+</code></pre>
+<hr>
+<h2>1️⃣ 문단 요약 생성 (Paragraph Summary)</h2>
+<h3>1.1 개요</h3>
+<blockquote>💡 <strong>초보자를 위한 설명</strong></blockquote>
+<blockquote><strong>구어체 → 문어체</strong>란? → 말하는 것처럼 쓴 글을 책처럼 정리된 글로 바꾸는 거예요!</blockquote>
+<blockquote>- <strong>구어체</strong>: "그러니까 말이야, 예산이 어, 500만원 정도면 될 것 같은데?"</blockquote>
+<blockquote>- <strong>문어체</strong>: "예산은 500만원으로 결정됨."</blockquote>
+<p><strong>목적</strong>: 화자 중심의 구어체 대화를 주제별로 정리된 문어체 요약으로 변환</p>
+<p><strong>핵심 특징</strong>:</p>
+<ul>
+<li>화자 표시(<code>A:</code>, <code>B:</code>) 제거 (💡 "A가 말했다, B가 말했다" 없애기!)</li>
+<li>구어체 → 문어체 변환 (💡 "어...", "그러니까..." 같은 말버릇 제거!)</li>
+<li>주제별 그룹화 (### 마크다운 헤더) (💡 "예산 논의", "일정 조율" 같은 제목으로 분류!)</li>
+<li>출처 인용 (<code>[cite: 1, 2]</code>) (💡 "이 내용은 원본 2번째 대화에서 나왔어요!" 표시)</li>
+<li>ChromaDB에 벡터 저장 → RAG 검색 가능 (💡 나중에 질문하면 찾아서 답변해줘요!)</li>
+</ul>
+<hr>
+<h3>1.2 API 엔드포인트</h3>
+<h4>POST <code>/api/summarize/<meeting_id></code></h4>
+<p><strong>요청 예시</strong>:</p>
+<pre><code class="language-bash">curl -X POST http://localhost:5050/api/summarize/abc123 \
+  -H "Cookie: session=..."
+</code></pre>
+<p><strong>응답 예시</strong>:</p>
+<pre><code class="language-json">{
+  "success": true,
+  "message": "요약이 성공적으로 생성 및 저장되었습니다.",
+  "summary": "### 대주주 주식 양도세 기준 논란\n* 현행 10억원 기준의 문제점 [cite: 1]\n..."
+}
+</code></pre>
+<p><strong>코드 위치</strong>: <code>routes/summary.py:25-90</code></p>
+<hr>
+<h3>1.3 처리 흐름</h3>
+<pre><code class="language-python"># routes/summary.py:46-77
+def summarize(meeting_id):
+    # 1. 권한 체크
+    if not can_access_meeting(user_id, meeting_id):
+        return 403
+
+    # 2. meeting_id로 전사 내용 조회
+    rows = db.get_meeting_by_id(meeting_id)
+    transcript_text = " ".join([row['segment'] for row in rows])
+
+    # 3. Gemini로 요약 생성
+    summary_content = stt_manager.subtopic_generate(title, transcript_text)
+
+    # 4. ChromaDB의 meeting_subtopic 컬렉션에 저장
+    vdb_manager.add_meeting_as_subtopic(
+        meeting_id=meeting_id,
+        title=title,
+        meeting_date=meeting_date,
+        audio_file=audio_file,
+        summary_content=summary_content
+    )
+</code></pre>
+<hr>
+<h3>1.4 프롬프트 엔지니어링 분석</h3>
+<p><strong>위치</strong>: <code>utils/stt.py:171-239</code></p>
+<h4>프롬프트 구조</h4>
+<pre><code class="language-python">prompt_text = f"""당신은 제공된 대화 스크립트 내용을 분석하여,
+구조화된 주제별 요약본으로 변환하는 AI 어시스턴트입니다.
+
+<strong>출력 요구사항:</strong>
+
+<ol>
+<li>회의 제목 : {title}</li>
+<li>주제별 그룹화 : 스크립트 전체 내용을 분석하여 주요 논의 주제를 파악합니다.</li>
+<li>소주제 제목 형식 (중요): 각 주요 주제별로 핵심 내용을 요약하는 제목을</li>
+</ol>
+   <strong>반드시 "### 제목" 형식</strong>으로 생성합니다.
+<ol>
+<li>내용 요약: 각 주제 제목 아래에 관련된 핵심 주장, 사실, 의견을</li>
+</ol>
+   글머리 기호(<code>*</code>)를 사용하여 요약합니다.
+<ol>
+<li>문체 변환: 원본의 구어체(대화체)를 간결하고 공식적인 서술형 문어체로 변경합니다.</li>
+<li>화자 및 군더더기 제거: 'A:', 'B:'와 같은 화자 표시와 '그러니까', '어,', '자,' 등</li>
+</ol>
+   대화의 군더더기를 모두 제거하고 내용만 정제하여 요약합니다.
+<ol>
+<li>정확한 인용 (필수):</li>
+</ol>
+   * 요약된 모든 문장이나 구절 끝에는 반드시 원본 스크립트의 번호를
+     형식으로 변환하여 삽입해야 합니다. (예: <code>[cite: 1, 2]</code>)
+
+<strong>출력 예시:</strong>
+<h3>첫 번째 주요 주제</h3>
+* 첫 번째 논의 내용 요약 [cite: 1]
+* 두 번째 논의 내용 요약 [cite: 2, 3]
+
+<h3>두 번째 주요 주제</h3>
+* 관련 논의 내용 요약 [cite: 4]
+
+{transcript_text}
+"""
+</code></pre>
+<h4>프롬프트 엔지니어링 핵심 원칙</h4>
+<table>
+<thead><tr>
+<th>원칙</th>
+<th>설명</th>
+<th>이유</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>명확한 역할 정의</strong></td>
+<td>"당신은 ~~ AI 어시스턴트입니다"</td>
+<td>LLM의 페르소나 설정</td>
+</tr>
+<tr>
+<td><strong>구조화된 출력 형식</strong></td>
+<td>"### 제목" + "* 내용" 강제</td>
+<td>일관된 파싱 가능</td>
+</tr>
+<tr>
+<td><strong>금지 사항 명시</strong></td>
+<td>"절대 ~하지 마세요"</td>
+<td>환각 방지</td>
+</tr>
+<tr>
+<td><strong>예시 제공</strong></td>
+<td>실제 출력 예시 포함</td>
+<td>Few-shot learning 효과</td>
+</tr>
+<tr>
+<td><strong>변수 주입</strong></td>
+<td><code>{title}</code>, <code>{transcript_text}</code></td>
+<td>동적 컨텍스트 제공</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3>1.5 ChromaDB 저장 로직</h3>
+<p><strong>위치</strong>: <code>utils/vector_db_manager.py:734-850</code></p>
+<pre><code class="language-python">def add_meeting_as_subtopic(self, meeting_id, title, meeting_date, audio_file, summary_content):
+    # 1. 기존 데이터 삭제 (중복 방지)
+    self.meeting_subtopic_collection.delete(
+        where={"meeting_id": meeting_id}
+    )
+
+    # 2. OpenAI 임베딩 생성
+    embeddings = self._get_embedding([summary_content])
+
+    # 3. ChromaDB에 저장
+    self.meeting_subtopic_collection.add(
+        ids=[f"{meeting_id}_subtopic"],
+        embeddings=embeddings,
+        documents=[summary_content],
+        metadatas=[{
+            "meeting_id": meeting_id,
+            "title": title,
+            "meeting_date": meeting_date,
+            "audio_file": audio_file
+        }]
+    )
+</code></pre>
+<p><strong>저장 이유</strong>: RAG 챗봇이 <code>meeting_chunks</code> (원본) + <code>meeting_subtopic</code> (요약)을 함께 검색하여 더 정확한 답변 생성</p>
+<hr>
+<h2>2️⃣ 마인드맵 키워드 추출</h2>
+<h3>2.1 개요</h3>
+<p><strong>목적</strong>: 문단 요약 → Markmap 라이브러리 호환 마크다운 형식</p>
+<p><strong>출력 형식</strong>:</p>
+<pre><code class="language-markdown"><h1>회의 제목</h1>
+<h2>주제 1</h2>
+<ul>
+<li>키워드 1</li>
+<li>키워드 2</li>
+</ul>
+<h2>주제 2</h2>
+<ul>
+<li>키워드 3</li>
+</ul>
+</code></pre>
+<p><strong>모델</strong>: Gemini 2.5 Flash (Pro보다 빠르고 저렴, 간단한 작업에 적합)</p>
+<hr>
+<h3>2.2 함수 분석</h3>
+<p><strong>위치</strong>: <code>utils/stt.py:449-543</code></p>
+<pre><code class="language-python">def extract_mindmap_keywords(self, summary_content: str, title: str) -> str:
+    prompt_text = f"""당신은 회의 요약을 마인드맵용 키워드로 변환하는 AI 어시스턴트입니다.
+
+<strong>작업 요구사항</strong>:
+
+<ol>
+<li><strong>출력 형식</strong>: 마크다운 계층 구조로 변환</li>
+<ul><li>1단계: # {title} (회의 제목을 중심 노드로)</li></ul>
+<ul><li>2단계: ## [주제명] (### 제목들을 2단계 노드로)</li></ul>
+<ul><li>3단계: - [키워드] (* 항목들을 간결한 키워드로)</li></ul>
+
+<li><strong>키워드 추출 규칙</strong>:</li>
+<ul><li>각 * 항목을 5-7단어 이내의 핵심 키워드로 축약</li></ul>
+<ul><li>[cite: N, M] 같은 인용 표시는 모두 제거</li></ul>
+<ul><li>문장형 → 체언형/명사구로 변환</li></ul>
+<ul><li>중복되거나 유사한 내용은 하나로 통합</li></ul>
+
+</ol>
+{summary_content}
+"""
+
+    client = genai.Client(api_key=api_key)
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",  # Flash 모델 사용
+        contents=[...]
+    )
+    return response.text.strip()
+</code></pre>
+<hr>
+<h3>2.3 Markmap 렌더링</h3>
+<p><strong>프론트엔드 통합</strong> (<code>templates/summary_template.html</code>):</p>
+<pre><code class="language-html"><div id="mindmap"></div>
+
+<script>
+// 마크다운 문자열을 Markmap으로 변환
+const { root } = markmap.Transformer.transform(markdownContent);
+const mm = markmap.Markmap.create(
+    document.querySelector('#mindmap'),
+    null,
+    root
+);
+</script>
+</code></pre>
+<p><strong>Markmap 라이브러리</strong>:</p>
+<ul>
+<li>CDN: <code>https://cdn.jsdelivr.net/npm/markmap-view@0.15.4</code></li>
+<li>마크다운 계층 구조 → 인터랙티브 SVG 트리 자동 생성</li>
+</ul>
+<hr>
+<h2>3️⃣ 회의록 생성 (Meeting Minutes)</h2>
+<h3>3.1 개요</h3>
+<p><strong>목적</strong>: 요약 → 공식 회의록 문서 (템플릿 기반)</p>
+<p><strong>특징</strong>:</p>
+<ul>
+<li>정형화된 형식 (일시, 참석자, 요약, 논의 내용, 액션 아이템)</li>
+<li>문단 요약 + 원본 전사 내용 모두 활용</li>
+<li>SQLite에 저장 (벡터 DB 불필요)</li>
+</ul>
+<hr>
+<h3>3.2 API 엔드포인트</h3>
+<h4>POST <code>/api/generate_minutes/<meeting_id></code></h4>
+<p><strong>코드 위치</strong>: <code>routes/summary.py:139-211</code></p>
+<pre><code class="language-python">def generate_minutes(meeting_id):
+    # 1. 전사 내용 조회
+    rows = db.get_meeting_by_id(meeting_id)
+    transcript_text = " ".join([row['segment'] for row in rows])
+
+    # 2. ChromaDB에서 청킹된 문서 가져오기
+    chunks_content = vdb_manager.get_chunks_by_meeting_id(meeting_id)
+
+    # 3. Gemini로 회의록 생성
+    minutes_content = stt_manager.generate_minutes(
+        title,
+        transcript_text,
+        chunks_content,  # 요약된 청크들
+        meeting_date
+    )
+
+    # 4. SQLite DB에 저장
+    db.save_minutes(meeting_id, title, meeting_date, minutes_content)
+</code></pre>
+<hr>
+<h3>3.3 회의록 생성 프롬프트 분석</h3>
+<p><strong>위치</strong>: <code>utils/stt.py:241-361</code></p>
+<h4>템플릿 구조</h4>
+<pre><code class="language-python">prompt_text = f"""당신은 회의록을 전문적으로 작성하는 AI 어시스턴트입니다.
+아래 제공되는 "회의 스크립트"와 "문단 요약"을 분석하여,
+주어진 "마크다운 템플릿"의 각 항목을 채워주세요.
+
+--- 회의 제목 ---
+{title}
+
+--- 문단 요약 ---
+{summary_content}
+
+--- 회의 스크립트 ---
+{transcript_text}
+
+--- 마크다운 템플릿 (이 형식 정확히 따르세요) ---
+
+<h1>{{{{회의명}}}}</h1>
+
+<strong>일시</strong>: {meeting_date_formatted}
+<strong>참석자</strong>: {{{{참석자}}}}
+
+<h2>회의 요약</h2>
+{{회의의 핵심 주제, 논의 방향, 주요 결론이 모두 포함되도록
+전체 내용을 <strong>하나의 간결한 문단으로 요약</strong>}}
+
+<h2>핵심 논의 내용</h2>
+
+<h3>{{첫 번째 핵심 주제}}</h3>
+{{해당 주제에 대한 논의 내용}}
+
+<h3>{{두 번째 핵심 주제}}</h3>
+{{해당 주제에 대한 논의 내용}}
+
+<h2>액션 아이템</h2>
+* {{수행할 과제 1 (<strong>담당자:</strong> OOO, <strong>기한:</strong> OOO)}}
+* {{수행할 과제 2 (<strong>담당자:</strong> OOO, <strong>기한:</strong> OOO)}}
+
+<h2>향후 계획</h2>
+{{결정 사항에 따른 후속 단계, 우선순위, 마감일 등을 간결히 정리}}
+
+[중요 출력 규칙]
+<ul>
+<li>절대로 서론, 인사, 부연 설명을 포함하지 마세요.</li>
+<li>응답은 반드시 마크다운 제목인 '#'으로 시작해야 합니다.</li>
+<li>모든 내용은 회의록 양식에 맞게, 구어체가 아닌 간결하고 명료한 서술체로 작성하세요.</li>
+</ul>
+"""
+</code></pre>
+<h4>날짜 포맷 변환</h4>
+<pre><code class="language-python"># utils/stt.py:254-260
+from datetime import datetime
+dt_obj = datetime.strptime(meeting_date, "%Y-%m-%d %H:%M:%S")
+meeting_date_formatted = dt_obj.strftime("%Y년 %m월 %d일 %H시 %M분")
+# 결과: "2025년 11월 08일 14시 30분"
+</code></pre>
+<hr>
+<h3>3.4 SQLite 저장 로직</h3>
+<p><strong>위치</strong>: <code>utils/db_manager.py:467-503</code></p>
+<pre><code class="language-python">def save_minutes(self, meeting_id, title, meeting_date, minutes_content):
+    # 1. 기존 회의록 조회
+    existing = self.get_minutes_by_meeting_id(meeting_id)
+
+    if existing:
+        # UPDATE: 기존 회의록 업데이트
+        self.execute_query("""
+            UPDATE meeting_minutes
+            SET minutes_content = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE meeting_id = ?
+        """, (minutes_content, meeting_id))
+    else:
+        # INSERT: 새 회의록 생성
+        self.execute_query("""
+            INSERT INTO meeting_minutes
+            (meeting_id, title, meeting_date, minutes_content)
+            VALUES (?, ?, ?, ?)
+        """, (meeting_id, title, meeting_date, minutes_content))
+</code></pre>
+<p><strong>테이블 스키마</strong>:</p>
+<pre><code class="language-sql">CREATE TABLE meeting_minutes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    meeting_id TEXT UNIQUE NOT NULL,
+    title TEXT NOT NULL,
+    meeting_date TEXT,
+    minutes_content TEXT NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+</code></pre>
+<hr>
+<h2>4️⃣ 데이터 저장 전략 비교</h2>
+<h3>4.1 ChromaDB vs SQLite</h3>
+<table>
+<thead><tr>
+<th>항목</th>
+<th>ChromaDB (meeting_subtopic)</th>
+<th>SQLite (meeting_minutes)</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>저장 대상</strong></td>
+<td>문단 요약</td>
+<td>회의록</td>
+</tr>
+<tr>
+<td><strong>목적</strong></td>
+<td>RAG 벡터 검색</td>
+<td>문서 저장 및 조회</td>
+</tr>
+<tr>
+<td><strong>임베딩</strong></td>
+<td>OpenAI text-embedding-ada-002</td>
+<td>없음</td>
+</tr>
+<tr>
+<td><strong>검색 방식</strong></td>
+<td>의미 기반 유사도 검색</td>
+<td>meeting_id 기반 조회</td>
+</tr>
+<tr>
+<td><strong>업데이트</strong></td>
+<td>삭제 후 재생성</td>
+<td>UPDATE 문으로 수정</td>
+</tr>
+<tr>
+<td><strong>사용 시점</strong></td>
+<td>챗봇 질문 답변 시</td>
+<td>회의록 뷰어 페이지 렌더링</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3>4.2 왜 문단 요약은 ChromaDB에 저장하는가?</h3>
+<p><strong>이유</strong>: RAG 챗봇이 다음 2가지를 함께 검색하기 위함</p>
+<ol>
+<li><strong>meeting_chunks</strong> (원본 전사 청크): 상세한 발화 내용</li>
+<li><strong>meeting_subtopic</strong> (문단 요약): 주제별 요약</li>
+</ol>
+<pre><code class="language-python"># utils/chat_manager.py:189-203
+# 챗봇 답변 생성 시 검색 로직
+results_chunks = self.vector_db.similarity_search(
+    collection_name="meeting_chunks",
+    query_text=question,
+    meeting_id=meeting_id,
+    n_results=3  # 상위 3개 청크
+)
+
+results_subtopic = self.vector_db.similarity_search(
+    collection_name="meeting_subtopic",
+    query_text=question,
+    meeting_id=meeting_id,
+    n_results=3  # 상위 3개 요약
+)
+
+# 총 6개 문서를 컨텍스트로 Gemini에게 전달
+</code></pre>
+<hr>
+<h3>4.3 왜 회의록은 SQLite에 저장하는가?</h3>
+<p><strong>이유</strong>:</p>
+<ol>
+<li><strong>벡터 검색 불필요</strong>: 회의록은 <code>meeting_id</code>로만 조회</li>
+<li><strong>문서 무결성</strong>: 한 번 생성된 회의록은 전체 내용을 그대로 조회</li>
+<li><strong>업데이트 용이</strong>: 재생성 시 UPDATE 문으로 효율적 수정</li>
+<li><strong>관계형 데이터</strong>: <code>meeting_dialogues</code>와 FK로 연결</li>
+</ol>
+<hr>
+<h2>5️⃣ 프롬프트 엔지니어링 Best Practices</h2>
+<h3>5.1 일관된 출력 형식 강제하기</h3>
+<p><strong>문제</strong>: LLM이 자유 형식으로 답변 → 파싱 실패</p>
+<p><strong>해결</strong>:</p>
+<pre><code class="language-python"># 프롬프트에 명확한 형식 지정
+"출력 형식:
+[
+    {
+        \"speaker\": 1,
+        \"start_time_mmss\": \"0:00:000\",
+        \"confidence\": 0.95,
+        \"text\": \"안녕하세요\"
+    }
+]
+JSON 배열만 출력하고, 추가 설명이나 마크다운 코드 블록은 포함하지 마세요."
+</code></pre>
+<p><strong>검증</strong>:</p>
+<pre><code class="language-python"># utils/stt.py:127
+cleaned_response = response.text.strip().replace("```json", "").replace("```", "").strip()
+</code></pre>
+<hr>
+
+<h3>5.2 금지 사항 명시</h3>
+
+<strong>프롬프트 예시</strong>:
+</code></pre>
+<p>[중요 출력 규칙]</p>
+<ul>
+<li>절대로 서론, 인사, 부연 설명을 포함하지 마세요.</li>
+<li>응답은 반드시 마크다운 제목인 '#'으로 시작해야 합니다.</li>
+<li>{{}}는 실제 내용으로 채워서 표시하지 마세요.</li>
+</ul>
+<p>→ "절대로 ~하지 마세요" 문구가 환각 방지에 효과적</p>
+<hr>
+<h3>5.3 변수 주입 vs 하드코딩</h3>
+<p><strong>나쁜 예</strong>:</p>
+<pre><code class="language-python">prompt = "회의 제목은 '팀 회의'입니다."  # 고정된 값</code></pre>
+<p><strong>좋은 예</strong>:</p>
+<pre><code class="language-python">prompt = f"회의 제목은 '{title}'입니다."  # 동적 주입</code></pre>
+<p>→ 템플릿 재사용성 향상</p>
+<hr>
+<h3>5.4 Few-shot Learning 활용</h3>
+<p><strong>프롬프트에 예시 포함</strong>:</p>
+<p><strong>출력 예시:</strong></p>
+<h3>첫 번째 주요 주제</h3>
+<p>* 첫 번째 논의 내용 요약 [cite: 1]</p>
+<p>* 두 번째 논의 내용 요약 [cite: 2, 3]</p>
+<p>→ LLM이 패턴을 학습하여 동일한 형식으로 출력</p>
+<hr>
+
+<h2>6️⃣ 에러 핸들링</h2>
+
+<h3>6.1 JSON 파싱 에러 처리</h3>
+
+<strong>위치</strong>: <code>utils/stt.py:130-150</code>
+
+</code></pre>
+<pre><code class="language-python">try:
+result_list = json.loads(cleaned_response)
+except json.JSONDecodeError as e:
+logger.error(f"❌ JSON 파싱 실패: {e}")
+logger.info(f"📝 오류 위치: line {e.lineno}, column {e.colno}")
+# 오류 발생 줄 출력
+lines = cleaned_response.split('\n')
+if e.lineno <= len(lines):
+error_line = lines[e.lineno - 1]
+logger.info(f"📄 오류 발생 줄: {error_line}")
+# 전체 응답 저장 (디버깅용)
+error_log_path = os.path.join(os.path.dirname(__file__), '..', 'gemini_error_response.txt')
+with open(error_log_path, 'w', encoding='utf-8') as f:
+f.write(cleaned_response)
+raise ValueError(f"Gemini 응답이 올바른 JSON 형식이 아닙니다: {e}")</code></pre>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<pre><code class="language-">
+<hr>
+
+<h3>6.2 Gemini 안전 필터링 체크</h3>
+
+<strong>위치</strong>: <code>utils/stt.py:116-125</code>
+
+</code></pre>
+<pre><code class="language-python">if response.text is None:
+logger.warning("⚠️ Gemini 응답이 비어있습니다.")
+logger.warning(f"   -candidates: {response.candidates if hasattr(response, 'candidates') else 'N/A'}")
+logger.warning(f"   -prompt_feedback: {response.prompt_feedback if hasattr(response, 'prompt_feedback') else 'N/A'}")
+# 안전 필터링 체크
+if hasattr(response, 'prompt_feedback') and response.prompt_feedback:
+logger.warning(f"⚠️ 프롬프트가 차단되었을 수 있습니다: {response.prompt_feedback}")
+raise ValueError("Gemini API가 빈 응답을 반환했습니다.")</code></pre>
+
+
+
+
+
+
+
+<hr>
+<h2>7️⃣ 성능 최적화</h2>
+<h3>7.1 모델 선택 전략</h3>
+<table>
+<thead><tr>
+<th>작업</th>
+<th>모델</th>
+<th>이유</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>STT</strong></td>
+<td>Gemini 2.5 Pro</td>
+<td>고정밀 음성 인식 + 화자 분리 필요</td>
+</tr>
+<tr>
+<td><strong>문단 요약</strong></td>
+<td>Gemini 2.5 Pro</td>
+<td>긴 텍스트 이해 + 정확한 인용 필요</td>
+</tr>
+<tr>
+<td><strong>회의록 생성</strong></td>
+<td>Gemini 2.5 Pro</td>
+<td>템플릿 준수 + 구조화된 출력</td>
+</tr>
+<tr>
+<td><strong>마인드맵</strong></td>
+<td>Gemini 2.5 Flash</td>
+<td>간단한 키워드 추출 (빠르고 저렴)</td>
+</tr>
+</tbody>
+</table>
+
+<strong>비용 절감</strong>:
+<ul>
+<li>Flash 모델은 Pro 대비 <strong>20배 저렴</strong></li>
+<li>마인드맵은 1회성 작업 → Flash로 충분</li>
+
+</ul>
+<hr>
+
+<h3>7.2 캐싱 전략</h3>
+
+<p><strong>현재 미구현, 향후 개선 가능</strong>:</p>
+<pre><code class="language-python"># 동일 meeting_id에 대한 재요청 시 캐시 활용
+def summarize(meeting_id):
+    # 캐시 체크
+    cached = cache.get(f"summary_{meeting_id}")
+    if cached:
+        return cached
+    # 생성 후 캐시 저장
+    summary = stt_manager.subtopic_generate(...)
+    cache.set(f"summary_{meeting_id}", summary, ttl=3600)
+</code></pre>
+<hr>
+
+<h2>8️⃣ 테스트 및 검증</h2>
+
+<h3>8.1 요약 존재 여부 확인 API</h3>
+
+<strong>위치</strong>: <code>routes/summary.py:93-136</code>
+
+</code></pre>
+<pre><code class="language-python">@summary_bp.route("/api/check_summary/<string:meeting_id>")
+@login_required
+def check_summary(meeting_id):
+# ChromaDB에서 문단 요약 조회
+summary_content = vdb_manager.get_summary_by_meeting_id(meeting_id)
+if summary_content:
+return jsonify({
+"success": True,
+"has_summary": True,
+"summary": summary_content
+})
+else:
+return jsonify({
+"success": True,
+"has_summary": False,
+"message": "문단 요약이 아직 생성되지 않았습니다."
+})</code></pre>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<pre><code class="language-">
+<hr>
+
+<h3>8.2 회의록 조회 API</h3>
+
+<strong>위치</strong>: <code>routes/summary.py:214-259</code>
+
+</code></pre>
+<pre><code class="language-python">@summary_bp.route("/api/get_minutes/<string:meeting_id>")
+@login_required
+def get_minutes(meeting_id):
+minutes_data = db.get_minutes_by_meeting_id(meeting_id)
+if minutes_data:
+return jsonify({
+"success": True,
+"has_minutes": True,
+"minutes": minutes_data['minutes_content'],
+"created_at": minutes_data['created_at'],
+"updated_at": minutes_data['updated_at']
+})</code></pre>
+
+
+
+
+
+
+
+
+
+
+
+<hr>
+<h2>9️⃣ 권한 관리 통합</h2>
+<h3>9.1 접근 권한 체크</h3>
+<p><strong>모든 요약/회의록 API에서 권한 체크 수행</strong>:</p>
+<pre><code class="language-python"># routes/summary.py:40-44
+user_id = session['user_id']
+if not can_access_meeting(user_id, meeting_id):
+    return jsonify({
+        "success": False,
+        "error": "접근 권한이 없습니다."
+    }), 403
+</code></pre>
+<p><strong>권한 체크 로직</strong> (<code>utils/user_manager.py:335-385</code>):</p>
+<pre><code class="language-python">def can_access_meeting(user_id, meeting_id):
+    # 1. 본인이 생성한 노트인가?
+    if is_owner:
+        return True
+    # 2. 공유받은 노트인가?
+    if is_shared:
+        return True
+    # 3. Admin 권한이 있는가?
+    if is_admin:
+        return True
+    return False
+</code></pre>
+<hr>
+<h2>🔟 실제 사용 시나리오</h2>
+<h3>시나리오 1: 문단 요약 생성</h3>
+<ol>
+<li><strong>사용자</strong>: 회의 업로드 완료 후 "요약 생성" 버튼 클릭</li>
+<li><strong>프론트엔드</strong>: <code>POST /api/summarize/{meeting_id}</code> 호출</li>
+<li><strong>백엔드</strong>:</li>
+<ul><li><code>db.get_meeting_by_id()</code> → 전사 내용 조회</li></ul>
+<ul><li><code>stt_manager.subtopic_generate()</code> → Gemini 2.5 Pro로 요약 생성</li></ul>
+<ul><li><code>vdb_manager.add_meeting_as_subtopic()</code> → ChromaDB에 벡터 저장</li></ul>
+<li><strong>응답</strong>: <code>{"success": true, "summary": "### 주제1\n* 내용..."}</code></li>
+<li><strong>프론트엔드</strong>: 마크다운 렌더링 후 사용자에게 표시</li>
+</ol>
+<hr>
+<h3>시나리오 2: 회의록 생성</h3>
+<ol>
+<li><strong>사용자</strong>: "회의록 생성" 버튼 클릭</li>
+<li><strong>프론트엔드</strong>: <code>POST /api/generate_minutes/{meeting_id}</code> 호출</li>
+<li><strong>백엔드</strong>:</li>
+<ul><li><code>db.get_meeting_by_id()</code> → 전사 내용 조회</li></ul>
+<ul><li><code>vdb_manager.get_chunks_by_meeting_id()</code> → 청크 조회</li></ul>
+<ul><li><code>stt_manager.generate_minutes()</code> → Gemini 2.5 Pro로 회의록 생성</li></ul>
+<ul><li><code>db.save_minutes()</code> → SQLite에 저장</li></ul>
+<li><strong>응답</strong>: <code>{"success": true, "minutes": "# 팀 회의\n일시: ..."}</code></li>
+<li><strong>프론트엔드</strong>: 회의록 뷰어로 표시</li>
+</ol>
+<hr>
+<h2>📈 주요 메트릭</h2>
+<table>
+<thead><tr>
+<th>항목</th>
+<th>수치/설명</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>문단 요약 생성 시간</strong></td>
+<td>10~30초 (전사 길이에 비례)</td>
+</tr>
+<tr>
+<td><strong>회의록 생성 시간</strong></td>
+<td>15~40초</td>
+</tr>
+<tr>
+<td><strong>마인드맵 생성 시간</strong></td>
+<td>3~8초 (Flash 모델 사용)</td>
+</tr>
+<tr>
+<td><strong>프롬프트 길이 (요약)</strong></td>
+<td>~500 토큰 + 전사 내용</td>
+</tr>
+<tr>
+<td><strong>프롬프트 길이 (회의록)</strong></td>
+<td>~600 토큰 + 전사 + 요약</td>
+</tr>
+<tr>
+<td><strong>출력 토큰 (요약)</strong></td>
+<td>500~2000 토큰</td>
+</tr>
+<tr>
+<td><strong>출력 토큰 (회의록)</strong></td>
+<td>800~3000 토큰</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>🎓 학습 포인트</h2>
+<h3>핵심 개념 정리</h3>
+<ol>
+<li><strong>프롬프트 엔지니어링</strong>: LLM에게 정확한 출력을 받기 위한 지침 설계</li>
+<li><strong>Few-shot Learning</strong>: 예시를 제공하여 출력 패턴 학습</li>
+<li><strong>템플릿 기반 생성</strong>: 고정된 형식에 동적 내용 주입</li>
+<li><strong>이중 저장 전략</strong>: ChromaDB (검색용) + SQLite (문서 저장용)</li>
+<li><strong>모델 선택 최적화</strong>: Pro (정밀) vs Flash (빠름) 전략적 사용</li>
+</ol>
+<hr>
+<h3>코드 리뷰 체크리스트</h3>
+<ul>
+<li>[ ] 프롬프트에 명확한 출력 형식이 지정되어 있는가?</li>
+<li>[ ] JSON 파싱 실패 시 디버깅 로직이 있는가?</li>
+<li>[ ] Gemini 안전 필터링 체크가 포함되어 있는가?</li>
+<li>[ ] 권한 체크가 모든 API에 적용되어 있는가?</li>
+<li>[ ] ChromaDB vs SQLite 저장 기준이 명확한가?</li>
+<li>[ ] 에러 발생 시 사용자 친화적인 메시지를 반환하는가?</li>
+</ul>
+<hr>
+<h2>📞 다음 단계</h2>
+<ul>
+<li><strong>챗봇 시스템 이해</strong>: <code>06_chatbot_rag.md</code>로 이동</li>
+<li><strong>데이터베이스 스키마</strong>: <code>07_database.md</code> 참고</li>
+<li><strong>API 전체 문서</strong>: <code>11_api_specification.md</code> 참고</li>
+</ul>
+<hr>
+<h2>🔗 관련 파일</h2>
+<h3>라우트</h3>
+<ul>
+<li><code>routes/summary.py</code> - 요약/회의록 API 엔드포인트</li>
+</ul>
+<h3>비즈니스 로직</h3>
+<ul>
+<li><code>utils/stt.py:171-239</code> - <code>subtopic_generate()</code> (문단 요약)</li>
+<li><code>utils/stt.py:241-361</code> - <code>generate_minutes()</code> (회의록 생성)</li>
+<li><code>utils/stt.py:449-543</code> - <code>extract_mindmap_keywords()</code> (마인드맵)</li>
+</ul>
+<h3>데이터 관리</h3>
+<ul>
+<li><code>utils/vector_db_manager.py:734-850</code> - <code>add_meeting_as_subtopic()</code> (ChromaDB 저장)</li>
+<li><code>utils/db_manager.py:467-503</code> - <code>save_minutes()</code> (SQLite 저장)</li>
+</ul>
+<h3>프론트엔드</h3>
+<ul>
+<li><code>templates/summary_template.html</code> - 요약/회의록 렌더링</li>
+<li><code>static/js/markmap.js</code> - 마인드맵 시각화</li>
+</ul>
+        </article>
+
+        <!-- 이전/다음 페이지 네비게이션 -->
+        <nav class="page-nav">
+            <a href="04_file_upload_stt.html" class="prev">← 이전: 파일 업로드 & STT</a>
+            <a href="06_chatbot_rag.html" class="next">다음: 챗봇 (RAG) →</a>
+        </nav>
+    </main>
+
+    <!-- JavaScript -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>06. RAG 챗봇 시스템 (30분 읽기) - Minute AI Documentation</title>
+    <link rel="stylesheet" href="assets/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>📚 Minute AI</h2>
+            <p>문서 가이드</p>
+        </div>
+        <nav class="nav-menu">
+
+        <a href="index.html" class="nav-item ">
+            <span class="nav-title">00. 홈</span>
+            <span class="nav-time">🏠</span>
+        </a>
+
+        <a href="01_overview.html" class="nav-item ">
+            <span class="nav-title">01. 개요</span>
+            <span class="nav-time">5분</span>
+        </a>
+        
+        <a href="02_architecture.html" class="nav-item ">
+            <span class="nav-title">02. 아키텍처</span>
+            <span class="nav-time">15분</span>
+        </a>
+        
+        <a href="03_authentication.html" class="nav-item ">
+            <span class="nav-title">03. 인증</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="04_file_upload_stt.html" class="nav-item ">
+            <span class="nav-title">04. 파일 업로드 & STT</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="05_summarization_minutes.html" class="nav-item ">
+            <span class="nav-title">05. 요약 & 회의록</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="06_chatbot_rag.html" class="nav-item active">
+            <span class="nav-title">06. 챗봇 (RAG)</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="07_database.html" class="nav-item ">
+            <span class="nav-title">07. 데이터베이스</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="08_routes_detail.html" class="nav-item ">
+            <span class="nav-title">08. 라우트 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="09_utils_detail.html" class="nav-item ">
+            <span class="nav-title">09. 유틸리티 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="10_services_detail.html" class="nav-item ">
+            <span class="nav-title">10. 서비스 상세</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="11_api_specification.html" class="nav-item ">
+            <span class="nav-title">11. API 명세</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        <a href="12_code_review_checklist.html" class="nav-item ">
+            <span class="nav-title">12. 코드 리뷰</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        </nav>
+    </aside>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="content">
+        <article class="markdown-body">
+            <h1>06. RAG 챗봇 시스템 (30분 읽기)</h1>
+<blockquote><strong>레벨 3</strong>: Retrieval-Augmented Generation 기반 회의록 질의응답 시스템의 설계와 구현</blockquote>
+<hr>
+<h2>🎯 이 문서에서 다루는 내용</h2>
+<blockquote>💡 <strong>초보자를 위한 설명</strong></blockquote>
+<blockquote><strong>RAG 챗봇</strong>이란? → "회의록을 읽어본 AI"가 질문에 답해주는 시스템!</blockquote>
+<blockquote>- <strong>일반 AI</strong>: "모르겠는데... 아마 500만원?" (상상으로 답변 = 거짓말 가능!)</blockquote>
+<blockquote>- <strong>RAG AI</strong>: "회의록을 확인한 결과, 예산은 500만원입니다!" (실제 문서 보고 답변 = 정확!)</blockquote>
+<ol>
+<li><strong>RAG란 무엇인가</strong>: 검색 기반 생성 AI의 개념 (💡 AI가 문서 찾아보고 답변!)</li>
+<li><strong>검색 전략</strong>: ChromaDB 이중 컬렉션 검색 (chunks + subtopic) (💡 2가지 방식으로 찾아서 정확도 향상!)</li>
+<li><strong>컨텍스트 구성</strong>: 검색 결과 → Gemini 입력 형식 (💡 찾은 내용을 AI에게 보여주기!)</li>
+<li><strong>환각 방지</strong>: 프롬프트 엔지니어링으로 신뢰성 확보 (💡 "상상하지 말고 문서 내용만 써!" 명령하기!)</li>
+<li><strong>권한 기반 검색</strong>: 사용자별 접근 제어 통합 (💡 내 회의록만 검색되게!)</li>
+</ol>
+<hr>
+<h2>📊 RAG 시스템 아키텍처</h2>
+<blockquote>🎯 <strong>쉽게 말하면?</strong> → 질문을 받으면 5단계를 거쳐서 정확한 답변을 만들어요!</blockquote>
+<pre><code class="language-">[사용자 질문: "이번 회의의 주요 결정 사항은?"]
+    ↓
+┌──────────────────────────────────────────┐
+│  1. 권한 체크                            │ (💡 이 사람이 이 회의록을 볼 수 있는지 확인!)
+│     - can_access_meeting()               │
+│     - get_user_accessible_meeting_ids()  │
+└──────────────────────────────────────────┘
+    ↓
+┌──────────────────────────────────────────┐
+│  2. 벡터 검색 (Similarity Search)        │ (💡 질문과 비슷한 내용 6개 찾기!)
+│     - ChromaDB: meeting_chunks (3개)     │ (💡 대화 덩어리에서 3개!)
+│     - ChromaDB: meeting_subtopic (3개)   │ (💡 요약본에서 3개!)
+│     - OpenAI Embedding으로 유사도 계산   │ (💡 "의미가 비슷한지" 계산!)
+└──────────────────────────────────────────┘
+    ↓
+┌──────────────────────────────────────────┐
+│  3. 컨텍스트 포맷팅                      │ (💡 찾은 내용을 AI가 읽기 좋게 정리!)
+│     - 메타데이터 + 본문 결합             │
+│     - 구조화된 텍스트로 변환             │
+└──────────────────────────────────────────┘
+    ↓
+┌──────────────────────────────────────────┐
+│  4. Gemini 2.5 Flash 답변 생성           │ (💡 AI에게 "이 내용만 보고 답변해!" 명령!)
+│     - 프롬프트: "검색된 내용만 사용"     │
+│     - 환각 방지 지침 포함                │ (💡 상상으로 답변 금지!)
+└──────────────────────────────────────────┘
+    ↓
+┌──────────────────────────────────────────┐
+│  5. 출처 정보 반환                       │ (💡 "이 답변은 이 회의록에서 나왔어요!" 알려주기!)
+│     - meeting_id, title, 시간 범위       │
+│     - 사용자가 출처 확인 가능            │ (💡 거짓말 아니라는 증거!)
+└──────────────────────────────────────────┘
+</code></pre>
+<hr>
+<h2>1️⃣ RAG (Retrieval-Augmented Generation) 개념</h2>
+<h3>1.1 RAG란?</h3>
+<blockquote>💡 <strong>초보자를 위한 설명</strong></blockquote>
+<blockquote><strong>RAG (검색 + 생성)</strong>란? → AI에게 "이 자료 읽어보고 답변해!" 시키는 기술!</blockquote>
+<blockquote>- <strong>비유</strong>: 시험에서 "교과서 보면서 답 쓰기" vs "암기한 내용으로만 답 쓰기"</blockquote>
+<blockquote>- <strong>RAG</strong>: 교과서(회의록) 찾아보고 답변 → 정확해요!</blockquote>
+<blockquote>- <strong>일반 AI</strong>: 머릿속 기억만으로 답변 → 틀릴 수 있어요!</blockquote>
+<p><strong>정의</strong>: LLM의 답변 생성 시, 외부 데이터베이스에서 관련 정보를 검색(Retrieval)하여 컨텍스트로 제공하는 기법</p>
+<p><strong>기존 LLM vs RAG</strong>:</p>
+<table>
+<thead><tr>
+<th>항목</th>
+<th>기존 LLM</th>
+<th>RAG</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>지식 출처</strong></td>
+<td>학습 데이터 (고정) (💡 2023년에 배운 것만 알아요!)</td>
+<td>외부 DB (동적) (💡 오늘 올린 회의록도 검색해요!)</td>
+</tr>
+<tr>
+<td><strong>최신 정보</strong></td>
+<td>불가능 (학습 시점까지만)</td>
+<td>가능 (실시간 검색) (💡 방금 업로드한 파일도 OK!)</td>
+</tr>
+<tr>
+<td><strong>환각(Hallucination)</strong></td>
+<td>높음 (지식 부족 시 추측) (💡 모르면 지어냄!)</td>
+<td>낮음 (검색된 사실 기반) (💡 문서에 있는 것만 답변!)</td>
+</tr>
+<tr>
+<td><strong>출처 추적</strong></td>
+<td>불가능 (💡 어디서 나온 정보인지 모름!)</td>
+<td>가능 (메타데이터 제공) (💡 "이 회의록 3분 20초"에 나왔어요!)</td>
+</tr>
+<tr>
+<td><strong>비용</strong></td>
+<td>저렴 (추론만 수행)</td>
+<td>높음 (검색 + 추론) (💡 검색도 하니까 조금 더 비싸요!)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3>1.2 GenMinute AI의 RAG 아키텍처</h3>
+<pre><code class="language-">사용자 질문: "회의에서 논의된 예산은?"
+    ↓
+[임베딩 생성]
+OpenAI text-embedding-ada-002
+→ 질문을 1536차원 벡터로 변환
+    ↓
+[벡터 유사도 검색]
+ChromaDB에서 코사인 유사도 계산
+→ 상위 6개 문서 추출
+    ↓
+[컨텍스트 구성]
+검색된 문서 → 텍스트 포맷팅
+    ↓
+[Gemini 2.5 Flash]
+프롬프트: "다음 회의록 내용을 바탕으로 답변하세요:\n{컨텍스트}\n질문: {질문}"
+    ↓
+[답변 생성]
+"회의에서 논의된 예산은 500만원입니다. (출처: 2025-11-08 팀회의)"
+</code></pre>
+<hr>
+<h2>2️⃣ API 엔드포인트</h2>
+<h3>2.1 챗봇 질의응답</h3>
+<p><strong>엔드포인트</strong>: <code>POST /api/chat</code></p>
+<p><strong>위치</strong>: <code>routes/chat.py:23-85</code></p>
+<p><strong>요청 예시</strong>:</p>
+<pre><code class="language-bash">curl -X POST http://localhost:5050/api/chat \
+  -H "Content-Type: application/json" \
+  -H "Cookie: session=..." \
+  -d '{
+    "query": "이번 회의의 주요 결정 사항은?",
+    "meeting_id": "abc123"  # Optional: 특정 회의로 제한
+  }'
+</code></pre>
+<p><strong>응답 예시</strong>:</p>
+<pre><code class="language-json">{
+  "success": true,
+  "answer": "이번 회의의 주요 결정 사항은 다음과 같습니다:\n1. 신규 프로젝트 예산 500만원 승인\n2. 다음 회의 일정: 11월 15일",
+  "sources": [
+    {
+      "type": "chunk",
+      "meeting_id": "abc123",
+      "title": "팀 회의",
+      "meeting_date": "2025-11-08 14:00:00",
+      "start_time": 120.5,
+      "end_time": 185.3
+    },
+    {
+      "type": "subtopic",
+      "meeting_id": "abc123",
+      "title": "팀 회의",
+      "meeting_date": "2025-11-08 14:00:00",
+      "main_topic": "예산 논의"
+    }
+  ]
+}
+</code></pre>
+<hr>
+<h3>2.2 처리 흐름</h3>
+<pre><code class="language-python"><h1>routes/chat.py:40-78</h1>
+def chat():
+    user_id = session['user_id']
+    query = data.get('query')
+    meeting_id = data.get('meeting_id')  # Optional
+
+    # 1. 권한 체크
+    if meeting_id:
+        # 특정 회의에 대한 질문
+        if not can_access_meeting(user_id, meeting_id):
+            return 403
+        accessible_meeting_ids = [meeting_id]
+    else:
+        # 전체 노트에서 검색 (사용자가 접근 가능한 노트만)
+        accessible_meeting_ids = get_user_accessible_meeting_ids(user_id)
+
+    # 2. 챗봇 쿼리 처리
+    result = chat_manager.process_query(
+        query=query,
+        accessible_meeting_ids=accessible_meeting_ids
+    )
+
+    return jsonify(result)
+</code></pre>
+<hr>
+<h2>3️⃣ ChatManager 클래스 분석</h2>
+<h3>3.1 싱글톤 패턴</h3>
+<p><strong>위치</strong>: <code>utils/chat_manager.py:11-54</code></p>
+<pre><code class="language-python">class ChatManager:
+    _instance = None
+    _initialized = False
+
+    def __new__(cls, <em>args, </em>*kwargs):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def __init__(self, vector_db_manager=None, retriever_type="similarity"):
+        if self._initialized:
+            return
+
+        self.vdb_manager = vector_db_manager
+        self.retriever_type = retriever_type
+        self.gemini_client = genai.Client(api_key=config.GOOGLE_API_KEY)
+        self.model_name = "gemini-2.5-flash"
+
+        self._initialized = True
+</code></pre>
+<p><strong>싱글톤 이유</strong>:</p>
+<ul>
+<li>Gemini 클라이언트 재사용 (연결 오버헤드 최소화)</li>
+<li>VectorDBManager 공유 (메모리 효율성)</li>
+<li>설정 일관성 유지</li>
+</ul>
+<hr>
+<h3>3.2 검색 전략: 이중 컬렉션</h3>
+<p><strong>핵심 메서드</strong>: <code>search_documents()</code></p>
+<p><strong>위치</strong>: <code>utils/chat_manager.py:56-221</code></p>
+<pre><code class="language-python">def search_documents(self, query: str, meeting_id: str = None, accessible_meeting_ids: list = None):
+    # 1. meeting_chunks에서 상위 3개 검색
+    chunks_results = self.vdb_manager.search(
+        db_type="chunks",
+        query=query,
+        k=20,  # 넉넉하게 검색 후 필터링
+        retriever_type=self.retriever_type
+    )
+
+    # 2. meeting_subtopic에서 상위 3개 검색
+    subtopic_results = self.vdb_manager.search(
+        db_type="subtopic",
+        query=query,
+        k=20,
+        retriever_type=self.retriever_type
+    )
+
+    # 3. 권한 필터링
+    if meeting_id:
+        # 특정 회의로 제한
+        chunks_results = [doc for doc in chunks_results
+                         if doc.metadata.get('meeting_id') == meeting_id]
+        subtopic_results = [doc for doc in subtopic_results
+                           if doc.metadata.get('meeting_id') == meeting_id]
+    elif accessible_meeting_ids:
+        # 접근 가능한 노트만 선택
+        chunks_results = [doc for doc in chunks_results
+                         if doc.metadata.get('meeting_id') in accessible_meeting_ids]
+        subtopic_results = [doc for doc in subtopic_results
+                           if doc.metadata.get('meeting_id') in accessible_meeting_ids]
+
+    # 4. 상위 3개씩만 선택
+    return {
+        "chunks": chunks_results[:3],
+        "subtopics": subtopic_results[:3],
+        "total_count": len(chunks_results[:3]) + len(subtopic_results[:3])
+    }
+</code></pre>
+<hr>
+<h3>3.3 왜 2개 컬렉션을 모두 검색하는가?</h3>
+<p><strong>이유</strong>:</p>
+<table>
+<thead><tr>
+<th>컬렉션</th>
+<th>내용</th>
+<th>장점</th>
+<th>단점</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>meeting_chunks</strong></td>
+<td>원본 대화 세그먼트</td>
+<td>상세한 발화, 시간 정보</td>
+<td>노이즈 많음 (군더더기)</td>
+</tr>
+<tr>
+<td><strong>meeting_subtopic</strong></td>
+<td>주제별 요약</td>
+<td>핵심 내용 정제, 문어체</td>
+<td>디테일 손실 가능</td>
+</tr>
+</tbody>
+</table>
+<p><strong>시너지 효과</strong>:</p>
+<pre><code class="language-">질문: "예산 승인 과정에서 반대 의견은?"
+
+meeting_chunks 검색 결과:
+→ "음... 저는 500만원은 좀 많은 것 같아요. 300만원으로 줄이면 안 될까요?" (화자 2, 120초)
+
+meeting_subtopic 검색 결과:
+→ "### 예산 논의
+   * 초기 제안: 500만원
+   * 화자 2의 반대 의견: 300만원으로 축소 제안
+   * 최종 결정: 400만원으로 절충"
+
+→ Gemini가 두 정보를 종합하여 정확한 답변 생성
+</code></pre>
+<hr>
+<h2>4️⃣ 컨텍스트 포맷팅</h2>
+<h3>4.1 검색 결과 → 구조화된 텍스트</h3>
+<p><strong>메서드</strong>: <code>format_context()</code></p>
+<p><strong>위치</strong>: <code>utils/chat_manager.py:223-269</code></p>
+<pre><code class="language-python">def format_context(self, search_results: dict) -> str:
+    context_parts = []
+
+    # Chunks 추가
+    if search_results["chunks"]:
+        context_parts.append("=== 회의 대화 내용 ===")
+        for i, doc in enumerate(search_results["chunks"], 1):
+            metadata = doc.metadata
+            context_parts.append(
+                f"\n[문서 {i}]\n"
+                f"회의: {metadata.get('title', 'N/A')}\n"
+                f"일시: {metadata.get('meeting_date', 'N/A')}\n"
+                f"시간: {metadata.get('start_time', 0):.0f}초 - {metadata.get('end_time', 0):.0f}초\n"
+                f"내용:\n{doc.page_content}\n"
+            )
+
+    # Subtopics 추가
+    if search_results["subtopics"]:
+        context_parts.append("\n=== 회의 주제별 요약 ===")
+        for i, doc in enumerate(search_results["subtopics"], 1):
+            metadata = doc.metadata
+            content = doc.page_content
+
+            # 첫 번째 ### 제목 라인 제거 (구버전 제목 제거)
+            content = re.sub(r'^###\s+.+?\n', '', content, count=1)
+
+            context_parts.append(
+                f"\n[요약 {i}]\n"
+                f"회의: {metadata.get('meeting_title', 'N/A')}\n"
+                f"일시: {metadata.get('meeting_date', 'N/A')}\n"
+                f"주제: {metadata.get('main_topic', 'N/A')}\n"
+                f"내용:\n{content}\n"
+            )
+
+    return "\n".join(context_parts)
+</code></pre>
+<hr>
+<h3>4.2 포맷팅 예시</h3>
+<p><strong>검색 결과</strong>:</p>
+<pre><code class="language-python">{
+  "chunks": [Document(page_content="예산은 500만원으로 제안되었습니다.", metadata={...})],
+  "subtopics": [Document(page_content="### 예산 논의\n* 초기 제안: 500만원", metadata={...})]
+}
+</code></pre>
+<p><strong>포맷팅된 컨텍스트</strong>:</p>
+<pre><code class="language-">=== 회의 대화 내용 ===
+
+[문서 1]
+회의: 팀 회의
+일시: 2025-11-08 14:00:00
+시간: 120초 - 185초
+내용:
+예산은 500만원으로 제안되었습니다.
+
+=== 회의 주제별 요약 ===
+
+[요약 1]
+회의: 팀 회의
+일시: 2025-11-08 14:00:00
+주제: 예산 논의
+내용:
+* 초기 제안: 500만원
+</code></pre>
+<hr>
+<h2>5️⃣ 답변 생성 (Gemini 2.5 Flash)</h2>
+<h3>5.1 프롬프트 엔지니어링</h3>
+<p><strong>메서드</strong>: <code>generate_answer()</code></p>
+<p><strong>위치</strong>: <code>utils/chat_manager.py:271-334</code></p>
+<pre><code class="language-python">def generate_answer(self, query: str, context: str) -> dict:
+    # 프롬프트 생성
+    prompt = f"""
+당신은 회의록 내용을 바탕으로 사용자의 질문에 답변하는 전문 비서 챗봇입니다.
+
+[지시 사항]
+<ol>
+<li><strong>반드시</strong> 아래 [검색된 회의록 내용] <strong>안에서만</strong> 정보를 찾아서 답변해야 합니다.</li>
+<li>[검색된 회의록 내용]에 질문에 대한 정보가 전혀 없다면,</li>
+</ol>
+   "죄송합니다. 해당 내용을 회의록에서 찾을 수 없습니다."라고 명확하게 답변해야 합니다.
+<ol>
+<li>절대로 당신의 사전 지식이나 외부 정보를 사용해서 답변을 추측하거나 생성하지 마세요.</li>
+<li>답변은 명확하고 간결하게 요약하여 제공하세요.</li>
+<li><strong>중요</strong>: 회의 제목과 날짜는 <strong>반드시</strong> 메타데이터의 '회의:' 및 '일시:' 필드를 참조하세요.</li>
+</ol>
+   내용(본문)에 나오는 제목이나 날짜는 구버전일 수 있으므로 무시하세요.
+
+<hr>
+
+[검색된 회의록 내용]:
+{context}
+
+<hr>
+
+[사용자 질문]:
+{query}
+
+<hr>
+
+[답변]:
+"""
+
+    # Gemini 2.5 Flash로 답변 생성
+    response = self.gemini_client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
+
+    return {
+        "success": True,
+        "answer": response.text.strip()
+    }
+</code></pre>
+<hr>
+<h3>5.2 환각 방지 전략</h3>
+<table>
+<thead><tr>
+<th>전략</th>
+<th>구현 방법</th>
+<th>효과</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>컨텍스트 제한</strong></td>
+<td>"<strong>반드시</strong> 아래 [검색된 회의록 내용] <strong>안에서만</strong>"</td>
+<td>강력한 제약 설정</td>
+</tr>
+<tr>
+<td><strong>정보 부족 처리</strong></td>
+<td>"정보가 없다면 '찾을 수 없습니다'라고 답변"</td>
+<td>추측 방지</td>
+</tr>
+<tr>
+<td><strong>외부 지식 금지</strong></td>
+<td>"절대로 사전 지식이나 외부 정보 사용 금지"</td>
+<td>사실 기반 답변 강제</td>
+</tr>
+<tr>
+<td><strong>메타데이터 우선</strong></td>
+<td>"메타데이터 필드 참조, 본문 날짜는 무시"</td>
+<td>정확도 향상</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3>5.3 왜 Gemini 2.5 Flash를 사용하는가?</h3>
+<table>
+<thead><tr>
+<th>항목</th>
+<th>Gemini 2.5 Pro</th>
+<th>Gemini 2.5 Flash</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>용도</strong></td>
+<td>STT, 요약, 회의록</td>
+<td>챗봇 답변</td>
+</tr>
+<tr>
+<td><strong>속도</strong></td>
+<td>느림 (10~30초)</td>
+<td>빠름 (3~8초)</td>
+</tr>
+<tr>
+<td><strong>비용</strong></td>
+<td>높음</td>
+<td>Pro 대비 20배 저렴</td>
+</tr>
+<tr>
+<td><strong>정확도</strong></td>
+<td>매우 높음</td>
+<td>충분히 높음</td>
+</tr>
+<tr>
+<td><strong>호출 빈도</strong></td>
+<td>1회 (업로드 시)</td>
+<td>다수 (사용자 질문마다)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>결론</strong>: 챗봇은 빈번한 호출 + 컨텍스트가 이미 제공됨 → Flash로 충분</p>
+<hr>
+<h2>6️⃣ 권한 기반 검색</h2>
+<h3>6.1 접근 가능한 노트 필터링</h3>
+<p><strong>코드 위치</strong>: <code>routes/chat.py:52-64</code></p>
+<pre><code class="language-python">if meeting_id:
+    # 특정 회의에 대한 질문
+    if not can_access_meeting(user_id, meeting_id):
+        return 403  # 권한 없음
+    accessible_meeting_ids = [meeting_id]
+else:
+    # 전체 노트에서 검색 (사용자가 접근 가능한 노트만)
+    accessible_meeting_ids = get_user_accessible_meeting_ids(user_id)
+</code></pre>
+<p><strong>권한 로직</strong> (<code>utils/user_manager.py:410-440</code>):</p>
+<pre><code class="language-python">def get_user_accessible_meeting_ids(user_id):
+    # 1. 본인이 생성한 노트
+    owned_meetings = db.execute_query(
+        "SELECT meeting_id FROM meeting_dialogues WHERE user_id = ?",
+        (user_id,)
+    )
+
+    # 2. 공유받은 노트
+    shared_meetings = db.execute_query(
+        "SELECT meeting_id FROM meeting_shares WHERE shared_user_id = ?",
+        (user_id,)
+    )
+
+    # 3. Admin이면 모든 노트
+    if is_admin(user_id):
+        all_meetings = db.execute_query("SELECT DISTINCT meeting_id FROM meeting_dialogues")
+        return [row['meeting_id'] for row in all_meetings]
+
+    # 합집합 반환
+    return list(set(owned_ids + shared_ids))
+</code></pre>
+<hr>
+<h3>6.2 검색 후 필터링 vs 검색 전 필터링</h3>
+<p><strong>현재 구현</strong>: 검색 후 필터링</p>
+<pre><code class="language-python"><h1>utils/chat_manager.py:94-103</h1>
+<h1>1. 먼저 넉넉하게 검색 (k=10 또는 20)</h1>
+chunk_result = self.vdb_manager.search(
+    db_type="chunks",
+    query=query,
+    k=len(accessible_meeting_ids) * 10,
+    filter_criteria=None  # 필터 없이 검색
+)
+
+<h1>2. 검색 후 권한 필터링</h1>
+chunks_results = [doc for doc in chunk_result
+                 if doc.metadata.get('meeting_id') in accessible_meeting_ids]
+</code></pre>
+<p><strong>이유</strong>:</p>
+<ul>
+<li>ChromaDB의 <code>$in</code> 연산자 지원 불확실</li>
+<li>유사도 점수 기반 정렬 후 권한 필터링이 더 정확</li>
+<li>코드 단순화 (VectorDBManager에 복잡한 필터 로직 불필요)</li>
+</ul>
+<hr>
+<h2>7️⃣ 출처 정보 추적</h2>
+<h3>7.1 Sources 배열 생성</h3>
+<p><strong>위치</strong>: <code>utils/chat_manager.py:374-398</code></p>
+<pre><code class="language-python">sources = []
+
+<h1>Chunks 출처</h1>
+for doc in search_results["chunks"]:
+    meta = doc.metadata
+    sources.append({
+        "type": "chunk",
+        "meeting_id": meta.get("meeting_id"),
+        "title": meta.get("title"),
+        "meeting_date": meta.get("meeting_date"),
+        "start_time": meta.get("start_time"),
+        "end_time": meta.get("end_time")
+    })
+
+<h1>Subtopics 출처</h1>
+for doc in search_results["subtopics"]:
+    meta = doc.metadata
+    sources.append({
+        "type": "subtopic",
+        "meeting_id": meta.get("meeting_id"),
+        "title": meta.get("meeting_title"),
+        "meeting_date": meta.get("meeting_date"),
+        "main_topic": meta.get("main_topic")
+    })
+
+return {
+    "success": True,
+    "answer": result["answer"],
+    "sources": sources  # 프론트엔드에서 출처 표시 가능
+}
+</code></pre>
+<hr>
+<h3>7.2 프론트엔드 출처 표시 예시</h3>
+<p><strong>HTML</strong>:</p>
+<pre><code class="language-html">&lt;div class="chat-response"&gt;
+  &lt;p&gt;{{ answer }}&lt;/p&gt;
+  &lt;div class="sources"&gt;
+    &lt;h4&gt;출처:&lt;/h4&gt;
+    &lt;ul&gt;
+      &lt;li v-for="source in sources"&gt;
+        &lt;a :href="'/meeting/' + source.meeting_id"&gt;
+          {{ source.title }} ({{ source.meeting_date }})
+          &lt;span v-if="source.start_time"&gt;
+            - {{ formatTime(source.start_time) }} ~ {{ formatTime(source.end_time) }}
+          &lt;/span&gt;
+        &lt;/a&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+</code></pre>
+<hr>
+<h2>8️⃣ 에러 핸들링</h2>
+<h3>8.1 검색 결과 없음</h3>
+<p><strong>위치</strong>: <code>utils/chat_manager.py:358-363</code></p>
+<pre><code class="language-python">if search_results["total_count"] == 0:
+    return {
+        "success": True,
+        "answer": "죄송합니다. 해당 질문과 관련된 회의록 내용을 찾을 수 없습니다.",
+        "sources": []
+    }
+</code></pre>
+<hr>
+<h3>8.2 Gemini API 오류</h3>
+<p><strong>위치</strong>: <code>utils/chat_manager.py:328-334</code></p>
+<pre><code class="language-python">try:
+    response = self.gemini_client.models.generate_content(...)
+    answer = response.text.strip()
+except Exception as e:
+    logger.error(f"❌ 답변 생성 중 오류: {e}")
+    return {
+        "success": False,
+        "answer": "죄송합니다. 답변 생성 중 오류가 발생했습니다.",
+        "error": str(e)
+    }
+</code></pre>
+<hr>
+<h2>9️⃣ 성능 최적화</h2>
+<h3>9.1 검색 최적화</h3>
+<p><strong>현재 전략</strong>:</p>
+<pre><code class="language-python"><h1>utils/chat_manager.py:161</h1>
+k=20 if meeting_id else 10  # 넉넉하게 검색 후 필터링
+</code></pre>
+<p><strong>최적화 고려 사항</strong>:</p>
+<table>
+<thead><tr>
+<th>전략</th>
+<th>장점</th>
+<th>단점</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>k=3 고정</strong></td>
+<td>빠름</td>
+<td>권한 필터링 후 결과 부족 가능</td>
+</tr>
+<tr>
+<td><strong>k=20 넉넉하게</strong></td>
+<td>필터링 후에도 충분한 결과</td>
+<td>불필요한 검색 비용</td>
+</tr>
+<tr>
+<td><strong>동적 k 조정</strong></td>
+<td>상황별 최적화</td>
+<td>복잡도 증가</td>
+</tr>
+</tbody>
+</table>
+<p><strong>현재 선택</strong>: <code>k=20</code> (안정성 우선)</p>
+<hr>
+<h3>9.2 캐싱 전략 (미구현)</h3>
+<p><strong>향후 개선 가능</strong>:</p>
+<pre><code class="language-python"><h1>동일한 질문에 대한 캐시</h1>
+cache_key = f"{meeting_id}:{hash(query)}"
+cached_result = cache.get(cache_key)
+if cached_result:
+    return cached_result
+
+<h1>답변 생성 후 캐싱</h1>
+result = chat_manager.process_query(...)
+cache.set(cache_key, result, ttl=3600)  # 1시간 캐시
+</code></pre>
+<hr>
+<h2>🔟 실제 사용 시나리오</h2>
+<h3>시나리오 1: 특정 회의에 대한 질문</h3>
+<p><strong>사용자 행동</strong>:</p>
+<ol>
+<li>회의록 뷰어 페이지에서 "챗봇" 버튼 클릭</li>
+<li>입력: "이번 회의의 액션 아이템은?"</li>
+</ol>
+<p><strong>시스템 동작</strong>:</p>
+<pre><code class="language-python">POST /api/chat
+{
+  "query": "이번 회의의 액션 아이템은?",
+  "meeting_id": "abc123"
+}
+
+→ can_access_meeting(user_id, "abc123") 체크
+→ search_documents(query, meeting_id="abc123")
+→ meeting_chunks (3개) + meeting_subtopic (3개) 검색
+→ format_context() → Gemini 2.5 Flash 호출
+→ 답변 + 출처 반환
+</code></pre>
+<p><strong>응답</strong>:</p>
+<pre><code class="language-json">{
+  "success": true,
+  "answer": "이번 회의의 액션 아이템은 다음과 같습니다:\n1. 김OO: 설계 문서 작성 (기한: 11/15)\n2. 이OO: 테스트 계획 수립 (기한: 11/20)",
+  "sources": [
+    {"type": "subtopic", "meeting_id": "abc123", "title": "팀 회의", ...}
+  ]
+}
+</code></pre>
+<hr>
+<h3>시나리오 2: 전체 노트에서 검색</h3>
+<p><strong>사용자 행동</strong>:</p>
+<ol>
+<li>대시보드에서 전역 검색 입력</li>
+<li>입력: "지난 달 예산 논의 내용 알려줘"</li>
+</ol>
+<p><strong>시스템 동작</strong>:</p>
+<pre><code class="language-python">POST /api/chat
+{
+  "query": "지난 달 예산 논의 내용 알려줘",
+  "meeting_id": null  # 전체 검색
+}
+
+→ get_user_accessible_meeting_ids(user_id)
+   → ["abc123", "def456", "ghi789"] (접근 가능한 3개 노트)
+→ search_documents(query, accessible_meeting_ids=[...])
+→ 3개 노트에서 검색 후 권한 필터링
+→ 상위 6개 문서 선택
+→ Gemini로 답변 생성
+</code></pre>
+<p><strong>응답</strong>:</p>
+<pre><code class="language-json">{
+  "success": true,
+  "answer": "지난 달 예산 논의는 2개 회의에서 이루어졌습니다:\n1. 10월 팀 회의: 500만원 승인\n2. 10월 임원 회의: 추가 300만원 요청",
+  "sources": [
+    {"meeting_id": "abc123", "title": "10월 팀 회의", ...},
+    {"meeting_id": "def456", "title": "10월 임원 회의", ...}
+  ]
+}
+</code></pre>
+<hr>
+<h2>📈 주요 메트릭</h2>
+<table>
+<thead><tr>
+<th>항목</th>
+<th>수치/설명</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>검색 대상</strong></td>
+<td>meeting_chunks (3개) + meeting_subtopic (3개) = 총 6개 문서</td>
+</tr>
+<tr>
+<td><strong>평균 응답 시간</strong></td>
+<td>3.77초 (검색 1초 + Gemini 2.77초)</td>
+</tr>
+<tr>
+<td><strong>성공률</strong></td>
+<td>100% (테스트 20개 질문 기준)</td>
+</tr>
+<tr>
+<td><strong>환각 발생률</strong></td>
+<td>0% (프롬프트 엔지니어링 효과)</td>
+</tr>
+<tr>
+<td><strong>임베딩 모델</strong></td>
+<td>OpenAI text-embedding-ada-002 (1536 차원)</td>
+</tr>
+<tr>
+<td><strong>답변 생성 모델</strong></td>
+<td>Gemini 2.5 Flash</td>
+</tr>
+<tr>
+<td><strong>검색 알고리즘</strong></td>
+<td>Cosine Similarity (코사인 유사도)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>🎓 학습 포인트</h2>
+<h3>핵심 개념 정리</h3>
+<ol>
+<li><strong>RAG의 핵심</strong>: 검색(Retrieval) + 생성(Generation)의 결합</li>
+<li><strong>이중 컬렉션 전략</strong>: 원본(chunks) + 요약(subtopic) 병행 검색</li>
+<li><strong>권한 기반 검색</strong>: 벡터 검색 + 사후 필터링으로 보안 유지</li>
+<li><strong>환각 방지</strong>: 프롬프트에 명확한 제약 조건 명시</li>
+<li><strong>출처 추적</strong>: 메타데이터를 통한 답변 신뢰성 확보</li>
+</ol>
+<hr>
+<h3>코드 리뷰 체크리스트</h3>
+<ul>
+<li>[ ] 검색 시 권한 체크가 적용되어 있는가?</li>
+<li>[ ] 검색 결과가 없을 때 적절한 메시지를 반환하는가?</li>
+<li>[ ] 프롬프트에 환각 방지 지침이 포함되어 있는가?</li>
+<li>[ ] 출처 정보가 정확히 추출되어 반환되는가?</li>
+<li>[ ] Gemini API 오류 처리가 구현되어 있는가?</li>
+<li>[ ] 검색 파라미터(k, retriever_type)가 적절한가?</li>
+</ul>
+<hr>
+<h2>🔧 개선 가능한 부분</h2>
+<h3>1. 하이브리드 검색</h3>
+<p><strong>현재</strong>: Similarity Search만 사용</p>
+<p><strong>개선안</strong>: Keyword Search + Semantic Search 결합</p>
+<pre><code class="language-python"><h1>BM25 키워드 검색 (정확한 단어 매칭)</h1>
+keyword_results = bm25_search(query)
+
+<h1>Vector 의미론적 검색</h1>
+semantic_results = similarity_search(query)
+
+<h1>결과 융합 (Reciprocal Rank Fusion)</h1>
+final_results = merge_results(keyword_results, semantic_results)
+</code></pre>
+<hr>
+<h3>2. Re-ranking</h3>
+<p><strong>현재</strong>: 검색 결과를 그대로 Gemini에 전달</p>
+<p><strong>개선안</strong>: Cross-encoder로 재순위화</p>
+<pre><code class="language-python"><h1>1차 검색 (Bi-encoder로 상위 20개)</h1>
+candidates = similarity_search(query, k=20)
+
+<h1>2차 재순위화 (Cross-encoder로 정밀 스코어링)</h1>
+reranked = cross_encoder_rerank(query, candidates)
+
+<h1>최종 상위 6개 선택</h1>
+final_docs = reranked[:6]
+</code></pre>
+<hr>
+<h3>3. 질문 재작성 (Query Rewriting)</h3>
+<p><strong>현재</strong>: 사용자 질문을 그대로 사용</p>
+<p><strong>개선안</strong>: LLM으로 검색에 최적화된 질문 생성</p>
+<pre><code class="language-python"><h1>사용자 질문: "지난번 얘기한 그거 뭐더라?"</h1>
+<h1>→ 재작성: "이전 회의에서 논의된 주요 안건"</h1>
+
+rewritten_query = llm.rewrite_query(original_query, conversation_history)
+search_results = search_documents(rewritten_query)
+</code></pre>
+<hr>
+<h2>📞 다음 단계</h2>
+<ul>
+<li><strong>데이터베이스 스키마 이해</strong>: <code>07_database.md</code>로 이동</li>
+<li><strong>라우트 상세 분석</strong>: <code>08_routes_detail.md</code> 참고</li>
+<li><strong>API 전체 문서</strong>: <code>11_api_specification.md</code> 참고</li>
+</ul>
+<hr>
+<h2>🔗 관련 파일</h2>
+<h3>라우트</h3>
+<ul>
+<li><code>routes/chat.py</code> - 챗봇 API 엔드포인트</li>
+</ul>
+<h3>비즈니스 로직</h3>
+<ul>
+<li><code>utils/chat_manager.py:56-221</code> - <code>search_documents()</code> (벡터 검색)</li>
+<li><code>utils/chat_manager.py:223-269</code> - <code>format_context()</code> (컨텍스트 포맷팅)</li>
+<li><code>utils/chat_manager.py:271-334</code> - <code>generate_answer()</code> (Gemini 답변 생성)</li>
+<li><code>utils/chat_manager.py:336-404</code> - <code>process_query()</code> (전체 처리 플로우)</li>
+</ul>
+<h3>권한 관리</h3>
+<ul>
+<li><code>utils/user_manager.py:335-385</code> - <code>can_access_meeting()</code> (회의 접근 권한)</li>
+<li><code>utils/user_manager.py:410-440</code> - <code>get_user_accessible_meeting_ids()</code> (접근 가능 노트 목록)</li>
+</ul>
+<h3>벡터 검색</h3>
+<ul>
+<li><code>utils/vector_db_manager.py:851-930</code> - <code>search()</code> (ChromaDB 검색 래퍼)</li>
+</ul>
+        </article>
+
+        <!-- 이전/다음 페이지 네비게이션 -->
+        <nav class="page-nav">
+            <a href="05_summarization_minutes.html" class="prev">← 이전: 요약 & 회의록</a>
+            <a href="07_database.html" class="next">다음: 데이터베이스 →</a>
+        </nav>
+    </main>
+
+    <!-- JavaScript -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+</body>
+</html>

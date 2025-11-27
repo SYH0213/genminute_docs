@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>07. 데이터베이스 설계 (30분 읽기) - Minute AI Documentation</title>
+    <link rel="stylesheet" href="assets/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>📚 Minute AI</h2>
+            <p>문서 가이드</p>
+        </div>
+        <nav class="nav-menu">
+            
+        <a href="index.html" class="nav-item ">
+            <span class="nav-title">00. 홈</span>
+            <span class="nav-time">🏠</span>
+        </a>
+
+        <a href="01_overview.html" class="nav-item ">
+            <span class="nav-title">01. 개요</span>
+            <span class="nav-time">5분</span>
+        </a>
+        
+        <a href="02_architecture.html" class="nav-item ">
+            <span class="nav-title">02. 아키텍처</span>
+            <span class="nav-time">15분</span>
+        </a>
+        
+        <a href="03_authentication.html" class="nav-item ">
+            <span class="nav-title">03. 인증</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="04_file_upload_stt.html" class="nav-item ">
+            <span class="nav-title">04. 파일 업로드 & STT</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="05_summarization_minutes.html" class="nav-item ">
+            <span class="nav-title">05. 요약 & 회의록</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="06_chatbot_rag.html" class="nav-item ">
+            <span class="nav-title">06. 챗봇 (RAG)</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="07_database.html" class="nav-item active">
+            <span class="nav-title">07. 데이터베이스</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="08_routes_detail.html" class="nav-item ">
+            <span class="nav-title">08. 라우트 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="09_utils_detail.html" class="nav-item ">
+            <span class="nav-title">09. 유틸리티 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="10_services_detail.html" class="nav-item ">
+            <span class="nav-title">10. 서비스 상세</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="11_api_specification.html" class="nav-item ">
+            <span class="nav-title">11. API 명세</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        <a href="12_code_review_checklist.html" class="nav-item ">
+            <span class="nav-title">12. 코드 리뷰</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        </nav>
+    </aside>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="content">
+        <article class="markdown-body">
+            <h1>07. 데이터베이스 설계 (30분 읽기)</h1>
+<blockquote><strong>레벨 3</strong>: SQLite 관계형 DB와 ChromaDB 벡터 DB의 이중 저장 전략 및 스키마 설계</blockquote>
+<hr>
+<h2>🎯 이 문서에서 다루는 내용</h2>
+<blockquote>💡 <strong>초보자를 위한 설명</strong></blockquote>
+<blockquote><strong>데이터베이스</strong>란? → 데이터를 저장하는 디지털 서랍장!</blockquote>
+<blockquote>- <strong>SQLite</strong>: 일반 서랍장 (정확한 위치에 정확한 물건 보관)</blockquote>
+<blockquote>- <strong>ChromaDB</strong>: 똑똑한 서랍장 (비슷한 것끼리 알아서 찾아줌)</blockquote>
+<blockquote>- 우리는 2가지를 함께 써요! (각자 잘하는 게 달라요!)</blockquote>
+<ol>
+<li><strong>이중 데이터베이스 전략</strong>: SQLite (관계형) + ChromaDB (벡터) (💡 2개의 서랍장을 왜 쓰는지!)</li>
+<li><strong>SQLite 스키마</strong>: 5개 테이블 구조 및 관계 (💡 일반 서랍장의 5개 칸!)</li>
+<li><strong>ChromaDB 컬렉션</strong>: 2개 컬렉션 설계 (💡 똑똑한 서랍장의 2개 칸!)</li>
+<li><strong>ERD 다이어그램</strong>: 테이블 간 관계 (💡 서랍들이 어떻게 연결되어 있는지!)</li>
+<li><strong>인덱스 전략</strong>: 성능 최적화 (💡 빨리 찾는 비법!)</li>
+<li><strong>CRUD 패턴</strong>: DatabaseManager 주요 메서드 (💡 데이터 넣기/꺼내기/수정/삭제!)</li>
+</ol>
+<hr>
+<h2>📊 데이터베이스 아키텍처 개요</h2>
+<blockquote>🎯 <strong>쉽게 말하면?</strong> → 데이터를 2곳에 나눠 저장해요! (각자 역할이 달라요!)</blockquote>
+<pre><code class="language-">┌─────────────────────────────────────────────┐
+│         SQLite (genminute.db)               │ (💡 일반 서랍장: 정확히 찾기!)
+│  ┌──────────────────────────────────────┐   │
+│  │ 1. meeting_dialogues (전사 세그먼트) │   │ (💡 "A가 말한 것", "B가 말한 것")
+│  │ 2. meeting_minutes (회의록)          │   │ (💡 정식 회의록 문서)
+│  │ 3. meeting_mindmap (마인드맵)        │   │ (💡 주제 나무 구조)
+│  │ 4. users (사용자 정보)               │   │ (💡 "홍길동", "김철수" 정보)
+│  │ 5. meeting_shares (공유 설정)        │   │ (💡 "누구한테 공유했는지")
+│  └──────────────────────────────────────┘   │
+│         ↑ 관계형 데이터, 정확한 조회         │ (💡 "회의록 123번 가져와!" 같은 정확한 요청!)
+└─────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────┐
+│    ChromaDB (database/chroma_data/)         │ (💡 똑똑한 서랍장: 비슷한 것 찾기!)
+│  ┌──────────────────────────────────────┐   │
+│  │ 1. meeting_chunks (스마트 청킹)      │   │ (💡 대화를 의미 단위로 나눈 것)
+│  │ 2. meeting_subtopic (문단 요약)      │   │ (💡 주제별 요약본)
+│  └──────────────────────────────────────┘   │
+│         ↑ 벡터 임베딩, 유사도 검색           │ (💡 "예산 관련 내용 찾아줘!" 같은 의미 검색!)
+└─────────────────────────────────────────────┘
+</code></pre>
+<hr>
+<h2>1️⃣ 왜 이중 데이터베이스를 사용하는가?</h2>
+<blockquote>💡 <strong>초보자를 위한 설명</strong></blockquote>
+<blockquote>왜 2개를 써요? → 잘하는 게 달라서! (도서관 비유)</blockquote>
+<blockquote>- <strong>SQLite</strong>: 책 번호로 찾기 (정확한 검색) - "123번 책 주세요!"</blockquote>
+<blockquote>- <strong>ChromaDB</strong>: 내용으로 찾기 (의미 검색) - "공룡 나오는 책 찾아줘!"</blockquote>
+<h3>1.1 각 DB의 역할 분담</h3>
+<table>
+<thead><tr>
+<th>항목</th>
+<th>SQLite</th>
+<th>ChromaDB</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>데이터 타입</strong></td>
+<td>관계형 (행/열) (💡 엑셀 표처럼!)</td>
+<td>벡터 (임베딩) (💡 의미를 숫자로 변환!)</td>
+</tr>
+<tr>
+<td><strong>저장 내용</strong></td>
+<td>메타데이터, 회의록, 사용자 (💡 정확한 정보!)</td>
+<td>전사 청크, 요약 (임베딩) (💡 검색용!)</td>
+</tr>
+<tr>
+<td><strong>검색 방식</strong></td>
+<td>meeting_id, user_id 등 정확한 매칭 (💡 "123번 찾기")</td>
+<td>의미 기반 유사도 검색 (💡 "예산 관련 찾기")</td>
+</tr>
+<tr>
+<td><strong>사용 예시</strong></td>
+<td>"회의록 조회", "사용자 권한 체크"</td>
+<td>"예산 관련 내용 검색"</td>
+</tr>
+<tr>
+<td><strong>트랜잭션</strong></td>
+<td>지원 (ACID) (💡 안전하게 저장!)</td>
+<td>미지원</td>
+</tr>
+<tr>
+<td><strong>쿼리 언어</strong></td>
+<td>SQL (💡 "SELECT * FROM...")</td>
+<td>Python API (Langchain)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3>1.2 데이터 흐름</h3>
+<pre><code class="language-">[STT 완료 후 저장]
+    ↓
+SQLite.meeting_dialogues
+    - meeting_id, speaker_label, start_time, segment 등 저장
+    ↓
+ChromaDB.meeting_chunks
+    - 스마트 청킹 → 임베딩 → 벡터 저장
+    ↓
+Gemini 요약 생성
+    ↓
+ChromaDB.meeting_subtopic
+    - 문단 요약 → 임베딩 → 벡터 저장
+    ↓
+Gemini 회의록 생성
+    ↓
+SQLite.meeting_minutes
+    - 회의록 전체 텍스트 저장
+</code></pre>
+<hr>
+<h2>2️⃣ SQLite 스키마 (5개 테이블)</h2>
+<h3>2.1 meeting_dialogues (전사 세그먼트)</h3>
+<p><strong>목적</strong>: STT 결과의 각 발화 세그먼트 저장</p>
+<p><strong>위치</strong>: <code>init_db.py:35-52</code></p>
+<pre><code class="language-sql">CREATE TABLE meeting_dialogues (
+    segment_id INTEGER PRIMARY KEY AUTOINCREMENT,  -- 세그먼트 고유 ID
+    meeting_id TEXT NOT NULL,                      -- 회의 고유 ID (UUID)
+    meeting_date TEXT,                             -- 회의 일시 (YYYY-MM-DD HH:MM:SS)
+    speaker_label TEXT,                            -- 화자 번호 (1, 2, 3, ...)
+    start_time REAL,                               -- 발화 시작 시간 (초)
+    segment TEXT,                                  -- 발화 내용
+    confidence REAL,                               -- 인식 신뢰도 (0.0~1.0)
+    audio_file TEXT,                               -- 오디오 파일명
+    title TEXT,                                    -- 회의 제목
+    owner_id INTEGER                               -- 회의 생성자 (users.id FK)
+);
+</code></pre>
+<p><strong>인덱스</strong>:</p>
+<pre><code class="language-sql">CREATE INDEX idx_meeting_id ON meeting_dialogues(meeting_id);
+CREATE INDEX idx_owner_id ON meeting_dialogues(owner_id);
+</code></pre>
+<p><strong>데이터 예시</strong>:</p>
+<table>
+<thead><tr>
+<th>segment_id</th>
+<th>meeting_id</th>
+<th>speaker_label</th>
+<th>start_time</th>
+<th>segment</th>
+<th>confidence</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>abc123</td>
+<td>1</td>
+<td>0.0</td>
+<td>안녕하세요. 회의 시작하겠습니다.</td>
+<td>0.95</td>
+</tr>
+<tr>
+<td>2</td>
+<td>abc123</td>
+<td>2</td>
+<td>5.2</td>
+<td>네, 좋습니다.</td>
+<td>0.92</td>
+</tr>
+<tr>
+<td>3</td>
+<td>abc123</td>
+<td>1</td>
+<td>8.5</td>
+<td>오늘 안건은 예산입니다.</td>
+<td>0.97</td>
+</tr>
+</tbody>
+</table>
+<p><strong>CRUD 메서드</strong> (<code>utils/db_manager.py</code>):</p>
+<ul>
+<li><code>save_meeting_data()</code> - INSERT (lines 165-201)</li>
+<li><code>get_meeting_by_id()</code> - SELECT (lines 326-342)</li>
+<li><code>delete_meeting()</code> - DELETE (lines 227-284)</li>
+</ul>
+<hr>
+<h3>2.2 meeting_minutes (회의록)</h3>
+<p><strong>목적</strong>: Gemini로 생성한 정식 회의록 문서 저장</p>
+<p><strong>위치</strong>: <code>init_db.py:54-69</code></p>
+<pre><code class="language-sql">CREATE TABLE meeting_minutes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    meeting_id TEXT UNIQUE NOT NULL,           -- 회의 ID (UNIQUE 제약)
+    title TEXT,                                -- 회의 제목
+    meeting_date TEXT,                         -- 회의 일시
+    minutes_content TEXT NOT NULL,             -- 회의록 마크다운 전체 텍스트
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    owner_id INTEGER                           -- 회의 생성자
+);
+</code></pre>
+<p><strong>특징</strong>:</p>
+<ul>
+<li><code>meeting_id</code>가 UNIQUE → 한 회의당 하나의 회의록만 존재</li>
+<li><code>minutes_content</code>에 마크다운 형식 저장 (Gemini 생성 결과)</li>
+</ul>
+<p><strong>CRUD 메서드</strong>:</p>
+<ul>
+<li><code>save_minutes()</code> - INSERT/UPDATE (lines 467-503)</li>
+<li><code>get_minutes_by_meeting_id()</code> - SELECT (lines 505-521)</li>
+</ul>
+<hr>
+<h3>2.3 meeting_mindmap (마인드맵)</h3>
+<p><strong>목적</strong>: 마인드맵 키워드 마크다운 저장</p>
+<p><strong>위치</strong>: <code>init_db.py:71-82</code></p>
+<pre><code class="language-sql">CREATE TABLE meeting_mindmap (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    meeting_id TEXT UNIQUE NOT NULL,           -- 회의 ID
+    mindmap_content TEXT NOT NULL,             -- Markmap 호환 마크다운
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+</code></pre>
+<p><strong>mindmap_content 예시</strong>:</p>
+<pre><code class="language-markdown"><h1>팀 회의</h1>
+
+<h2>예산 논의</h2>
+<ul>
+<li>초기 제안: 500만원</li>
+<li>최종 결정: 400만원</li>
+
+</ul>
+<h2>다음 회의 일정</h2>
+<ul>
+<li>11월 15일 오후 2시</li>
+</ul>
+</code></pre>
+<p><strong>CRUD 메서드</strong>:</p>
+<ul>
+<li><code>save_mindmap()</code> - INSERT/UPDATE (lines 523-559)</li>
+<li><code>get_mindmap_by_meeting_id()</code> - SELECT (lines 561-577)</li>
+</ul>
+<hr>
+<h3>2.4 users (사용자 정보)</h3>
+<p><strong>목적</strong>: Firebase 인증으로 로그인한 사용자 정보 저장</p>
+<p><strong>위치</strong>: <code>init_db.py:84-98</code></p>
+<pre><code class="language-sql">CREATE TABLE users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,      -- 내부 사용자 ID
+    google_id TEXT UNIQUE NOT NULL,            -- Firebase UID (unique)
+    email TEXT UNIQUE NOT NULL,                -- 이메일 (unique)
+    name TEXT,                                 -- 사용자 이름
+    profile_picture TEXT,                      -- 프로필 이미지 URL
+    role TEXT DEFAULT 'user',                  -- 역할 (user/admin)
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+</code></pre>
+<p><strong>역할 (role)</strong>:</p>
+<ul>
+<li><code>user</code>: 일반 사용자 (자신의 노트만 접근)</li>
+<li><code>admin</code>: 관리자 (모든 노트 접근 + 디버그 기능)</li>
+</ul>
+<p><strong>CRUD 메서드</strong> (<code>utils/user_manager.py</code>):</p>
+<ul>
+<li><code>get_or_create_user()</code> - INSERT if not exists (lines 29-93)</li>
+<li><code>get_user_by_id()</code> - SELECT (lines 95-114)</li>
+<li><code>is_admin()</code> - 역할 체크 (lines 231-254)</li>
+</ul>
+<p><strong>Admin 사용자 생성</strong> (<code>init_db.py:118-136</code>):</p>
+<pre><code class="language-python"><h1>.env 파일에서 ADMIN_EMAILS 읽기</h1>
+admin_emails = os.getenv('ADMIN_EMAILS', '').split(',')
+
+for email in admin_emails:
+    cursor.execute("""
+        INSERT INTO users (google_id, email, name, role)
+        VALUES (?, ?, ?, 'admin')
+    """, (f"admin_{email}", email, "Admin User"))
+</code></pre>
+<hr>
+<h3>2.5 meeting_shares (공유 설정)</h3>
+<p><strong>목적</strong>: 회의록을 다른 사용자와 공유하는 권한 관리</p>
+<p><strong>위치</strong>: <code>init_db.py:100-116</code></p>
+<pre><code class="language-sql">CREATE TABLE meeting_shares (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    meeting_id TEXT NOT NULL,                  -- 공유할 회의 ID
+    owner_id INTEGER NOT NULL,                 -- 회의 소유자 (users.id)
+    shared_with_user_id INTEGER NOT NULL,      -- 공유받는 사용자 (users.id)
+    permission TEXT DEFAULT 'read',            -- 권한 (read/write)
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (owner_id) REFERENCES users(id),
+    FOREIGN KEY (shared_with_user_id) REFERENCES users(id),
+    UNIQUE(meeting_id, shared_with_user_id)    -- 중복 공유 방지
+);
+</code></pre>
+<p><strong>인덱스</strong>:</p>
+<pre><code class="language-sql">CREATE INDEX idx_shares_meeting ON meeting_shares(meeting_id);
+</code></pre>
+<p><strong>데이터 예시</strong>:</p>
+<table>
+<thead><tr>
+<th>id</th>
+<th>meeting_id</th>
+<th>owner_id</th>
+<th>shared_with_user_id</th>
+<th>permission</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>abc123</td>
+<td>1</td>
+<td>2</td>
+<td>read</td>
+</tr>
+<tr>
+<td>2</td>
+<td>abc123</td>
+<td>1</td>
+<td>3</td>
+<td>read</td>
+</tr>
+</tbody>
+</table>
+<p>→ <code>abc123</code> 회의를 사용자 1이 사용자 2, 3에게 읽기 권한으로 공유</p>
+<p><strong>CRUD 메서드</strong> (<code>utils/user_manager.py</code>):</p>
+<ul>
+<li><code>share_meeting()</code> - INSERT (lines 116-154)</li>
+<li><code>unshare_meeting()</code> - DELETE (lines 156-183)</li>
+<li><code>get_shared_users()</code> - SELECT (lines 185-209)</li>
+</ul>
+<hr>
+<h2>3️⃣ ERD (Entity Relationship Diagram)</h2>
+<pre><code class="language-">┌──────────────────────┐
+│      users           │
+│──────────────────────│
+│ id (PK)              │
+│ google_id (UNIQUE)   │
+│ email (UNIQUE)       │
+│ name                 │
+│ role                 │
+└──────────────────────┘
+        │ 1
+        │
+        │ owner_id (FK)
+        ↓ N
+┌──────────────────────────────┐
+│   meeting_dialogues          │
+│──────────────────────────────│
+│ segment_id (PK)              │
+│ meeting_id                   │◄─────┐
+│ speaker_label                │      │
+│ start_time                   │      │ meeting_id로 연결
+│ segment                      │      │
+│ owner_id (FK) → users.id     │      │
+└──────────────────────────────┘      │
+                                       │
+┌──────────────────────────────┐      │
+│   meeting_minutes            │      │
+│──────────────────────────────│      │
+│ id (PK)                      │      │
+│ meeting_id (UNIQUE) ─────────┼──────┤
+│ minutes_content              │      │
+│ owner_id (FK) → users.id     │      │
+└──────────────────────────────┘      │
+                                       │
+┌──────────────────────────────┐      │
+│   meeting_mindmap            │      │
+│──────────────────────────────│      │
+│ id (PK)                      │      │
+│ meeting_id (UNIQUE) ─────────┼──────┘
+│ mindmap_content              │
+└──────────────────────────────┘
+
+┌──────────────────────────────┐
+│   meeting_shares             │
+│──────────────────────────────│
+│ id (PK)                      │
+│ meeting_id                   │
+│ owner_id (FK) → users.id     │
+│ shared_with_user_id (FK)     │
+│ permission                   │
+└──────────────────────────────┘
+        ↑
+        │ N
+        │
+        └─── users.id (1:N 관계)
+</code></pre>
+<p><strong>핵심 관계</strong>:</p>
+<ol>
+<li><strong>users 1:N meeting_dialogues</strong>: 한 사용자가 여러 회의 생성</li>
+<li><strong>meeting_id로 연결</strong>: dialogues, minutes, mindmap이 동일 meeting_id로 묶임</li>
+<li><strong>meeting_shares 다대다</strong>: users ↔ meetings (공유 관계 테이블)</li>
+</ol>
+<hr>
+<h2>4️⃣ ChromaDB 컬렉션 (2개)</h2>
+<h3>4.1 meeting_chunks (스마트 청킹 결과)</h3>
+<p><strong>목적</strong>: 원본 전사 내용을 의미 단위로 청킹하여 벡터 저장</p>
+<p><strong>생성 위치</strong>: <code>utils/vector_db_manager.py:106-319</code></p>
+<p><strong>저장 구조</strong>:</p>
+<pre><code class="language-python">{
+  "id": "abc123_chunk_0",
+  "document": "안녕하세요. 회의 시작하겠습니다. [화자 1, 00:00] ...",
+  "embedding": [0.234, -0.123, ...],  # 1536 차원 벡터
+  "metadata": {
+    "meeting_id": "abc123",
+    "title": "팀 회의",
+    "meeting_date": "2025-11-08 14:00:00",
+    "audio_file": "abc123_audio.wav",
+    "chunk_index": 0,
+    "start_time": 0.0,
+    "end_time": 120.5,
+    "speakers": "1, 2"
+  }
+}
+</code></pre>
+<p><strong>임베딩 생성</strong>: OpenAI <code>text-embedding-ada-002</code> (1536차원)</p>
+<p><strong>검색 예시</strong>:</p>
+<pre><code class="language-python"><h1>사용자 질문: "예산 논의 내용은?"</h1>
+<h1>→ 임베딩 생성 → 코사인 유사도 검색 → 상위 3개 반환</h1>
+results = vdb_manager.search(
+    db_type="chunks",
+    query="예산 논의 내용은?",
+    k=3
+)
+</code></pre>
+<hr>
+<h3>4.2 meeting_subtopic (문단 요약)</h3>
+<p><strong>목적</strong>: Gemini로 생성한 주제별 요약을 벡터 저장</p>
+<p><strong>생성 위치</strong>: <code>utils/vector_db_manager.py:734-850</code></p>
+<p><strong>저장 구조</strong>:</p>
+<pre><code class="language-python">{
+  "id": "abc123_subtopic",
+  "document": "### 예산 논의\n<em> 초기 제안: 500만원 [cite: 1]\n</em> 최종 결정: 400만원 [cite: 3]",
+  "embedding": [0.456, -0.789, ...],  # 1536 차원 벡터
+  "metadata": {
+    "meeting_id": "abc123",
+    "meeting_title": "팀 회의",
+    "meeting_date": "2025-11-08 14:00:00",
+    "audio_file": "abc123_audio.wav",
+    "main_topic": "예산 논의"
+  }
+}
+</code></pre>
+<p><strong>특징</strong>:</p>
+<ul>
+<li>회의당 1개 문서 (전체 요약)</li>
+<li><code>### 제목</code> 마크다운으로 주제 구분</li>
+<li><code>[cite: N]</code> 형식으로 출처 표시</li>
+</ul>
+<hr>
+<h3>4.3 ChromaDB vs SQLite 저장 비교</h3>
+<table>
+<thead><tr>
+<th>데이터</th>
+<th>SQLite 저장 여부</th>
+<th>ChromaDB 저장 여부</th>
+<th>이유</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>원본 전사 세그먼트</strong></td>
+<td>✅ meeting_dialogues</td>
+<td>✅ meeting_chunks</td>
+<td>SQLite: 정확한 조회, ChromaDB: 유사도 검색</td>
+</tr>
+<tr>
+<td><strong>문단 요약</strong></td>
+<td>❌</td>
+<td>✅ meeting_subtopic</td>
+<td>검색용으로만 사용 (RAG 챗봇)</td>
+</tr>
+<tr>
+<td><strong>회의록</strong></td>
+<td>✅ meeting_minutes</td>
+<td>❌</td>
+<td>meeting_id로만 조회 (벡터 검색 불필요)</td>
+</tr>
+<tr>
+<td><strong>마인드맵</strong></td>
+<td>✅ meeting_mindmap</td>
+<td>❌</td>
+<td>meeting_id로만 조회</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>5️⃣ 데이터 일관성 보장</h2>
+<h3>5.1 트랜잭션 관리</h3>
+<p><strong>DatabaseManager의 트랜잭션</strong> (<code>utils/db_manager.py:102-129</code>):</p>
+<pre><code class="language-python">def execute_query(self, query, params=None, commit=True):
+    """
+    SQL 쿼리 실행
+
+    Args:
+        commit (bool): True면 즉시 커밋, False면 명시적 커밋 필요
+    """
+    with self.lock:
+        try:
+            result = self.cursor.execute(query, params)
+            if commit:
+                self.conn.commit()
+            return result
+        except Exception as e:
+            logger.error(f"❌ SQL 에러: {e}")
+            self.conn.rollback()
+            raise
+</code></pre>
+<p><strong>일괄 삽입 트랜잭션</strong> (<code>utils/db_manager.py:165-201</code>):</p>
+<pre><code class="language-python">def save_meeting_data(self, meeting_id, segments, ...):
+    # 1. 기존 데이터 삭제
+    self.execute_query(
+        "DELETE FROM meeting_dialogues WHERE meeting_id = ?",
+        (meeting_id,),
+        commit=False  # 아직 커밋하지 않음
+    )
+
+    # 2. 새 데이터 일괄 삽입
+    for segment in segments:
+        self.execute_query(
+            "INSERT INTO meeting_dialogues (...) VALUES (...)",
+            (...),
+            commit=False  # 아직 커밋하지 않음
+        )
+
+    # 3. 모든 작업 완료 후 한 번에 커밋
+    self.conn.commit()
+</code></pre>
+<hr>
+<h3>5.2 삭제 시 연쇄 삭제</h3>
+<p><strong>회의 삭제 로직</strong> (<code>utils/db_manager.py:227-284</code>):</p>
+<pre><code class="language-python">def delete_meeting(self, meeting_id):
+    # 1. SQLite 삭제
+    self.execute_query(
+        "DELETE FROM meeting_dialogues WHERE meeting_id = ?",
+        (meeting_id,)
+    )
+    self.execute_query(
+        "DELETE FROM meeting_minutes WHERE meeting_id = ?",
+        (meeting_id,)
+    )
+    self.execute_query(
+        "DELETE FROM meeting_mindmap WHERE meeting_id = ?",
+        (meeting_id,)
+    )
+
+    # 2. ChromaDB 삭제
+    vdb_manager.delete_meeting(meeting_id)  # chunks + subtopic 모두 삭제
+</code></pre>
+<hr>
+<h2>6️⃣ 성능 최적화</h2>
+<h3>6.1 인덱스 전략</h3>
+<p><strong>생성된 인덱스</strong> (<code>init_db.py:139-145</code>):</p>
+<pre><code class="language-sql">-- meeting_id로 검색 (가장 빈번)
+CREATE INDEX idx_meeting_id ON meeting_dialogues(meeting_id);
+
+-- 사용자별 회의 목록 조회
+CREATE INDEX idx_owner_id ON meeting_dialogues(owner_id);
+
+-- 공유된 회의 검색
+CREATE INDEX idx_shares_meeting ON meeting_shares(meeting_id);
+</code></pre>
+<p><strong>인덱스 효과</strong>:</p>
+<ul>
+<li><code>SELECT * FROM meeting_dialogues WHERE meeting_id = 'abc123'</code></li>
+</ul>
+<p>- Without index: O(N) 전체 스캔</p>
+<p>- With index: O(log N) 이진 탐색</p>
+<hr>
+<h3>6.2 쿼리 최적화 패턴</h3>
+<p><strong>나쁜 예</strong>:</p>
+<pre><code class="language-python"><h1>N+1 문제</h1>
+for meeting_id in meeting_ids:
+    segments = db.execute_query(
+        "SELECT * FROM meeting_dialogues WHERE meeting_id = ?",
+        (meeting_id,)
+    )  # 총 N번의 쿼리
+</code></pre>
+<p><strong>좋은 예</strong>:</p>
+<pre><code class="language-python"><h1>한 번의 쿼리로 모든 데이터 조회</h1>
+meeting_ids_str = ','.join(['?'] * len(meeting_ids))
+segments = db.execute_query(
+    f"SELECT * FROM meeting_dialogues WHERE meeting_id IN ({meeting_ids_str})",
+    tuple(meeting_ids)
+)  # 총 1번의 쿼리
+</code></pre>
+<hr>
+<h2>7️⃣ 주요 CRUD 패턴</h2>
+<h3>7.1 회의 목록 조회 (사용자별)</h3>
+<p><strong>코드 위치</strong>: <code>utils/db_manager.py:344-390</code></p>
+<pre><code class="language-python">def get_user_meetings(self, user_id):
+    """사용자가 소유한 회의 목록 조회"""
+    query = """
+        SELECT DISTINCT
+            meeting_id,
+            title,
+            meeting_date,
+            audio_file,
+            owner_id
+        FROM meeting_dialogues
+        WHERE owner_id = ?
+        ORDER BY meeting_date DESC
+    """
+    return self.execute_query(query, (user_id,)).fetchall()
+</code></pre>
+<p><strong>결과 예시</strong>:</p>
+<pre><code class="language-python">[
+    {"meeting_id": "abc123", "title": "팀 회의", "meeting_date": "2025-11-08 14:00:00", ...},
+    {"meeting_id": "def456", "title": "임원 회의", "meeting_date": "2025-11-07 10:00:00", ...}
+]
+</code></pre>
+<hr>
+<h3>7.2 회의 상세 조회 (세그먼트 포함)</h3>
+<p><strong>코드 위치</strong>: <code>utils/db_manager.py:326-342</code></p>
+<pre><code class="language-python">def get_meeting_by_id(self, meeting_id):
+    """회의의 모든 세그먼트 조회 (시간 순 정렬)"""
+    query = """
+        SELECT *
+        FROM meeting_dialogues
+        WHERE meeting_id = ?
+        ORDER BY start_time ASC
+    """
+    return self.execute_query(query, (meeting_id,)).fetchall()
+</code></pre>
+<hr>
+<h3>7.3 공유받은 회의 목록 조회</h3>
+<p><strong>코드 위치</strong>: <code>utils/user_manager.py:211-229</code></p>
+<pre><code class="language-python">def get_shared_meetings_for_user(user_id):
+    """사용자가 공유받은 회의 목록"""
+    query = """
+        SELECT
+            ms.meeting_id,
+            md.title,
+            md.meeting_date,
+            ms.permission,
+            u.name AS owner_name
+        FROM meeting_shares ms
+        JOIN meeting_dialogues md ON ms.meeting_id = md.meeting_id
+        JOIN users u ON ms.owner_id = u.id
+        WHERE ms.shared_with_user_id = ?
+        GROUP BY ms.meeting_id
+        ORDER BY md.meeting_date DESC
+    """
+    return db.execute_query(query, (user_id,)).fetchall()
+</code></pre>
+<hr>
+<h2>8️⃣ 데이터 마이그레이션</h2>
+<h3>8.1 새 컬럼 추가</h3>
+<p><strong>예시</strong>: <code>meeting_dialogues</code>에 <code>language</code> 컬럼 추가</p>
+<pre><code class="language-python"><h1>utils/db_manager.py에 마이그레이션 메서드 추가</h1>
+def migrate_add_language_column(self):
+    try:
+        self.execute_query("""
+            ALTER TABLE meeting_dialogues
+            ADD COLUMN language TEXT DEFAULT 'ko'
+        """)
+        logger.info("✅ language 컬럼 추가 완료")
+    except Exception as e:
+        logger.warning(f"⚠️  컬럼이 이미 존재하거나 에러: {e}")
+</code></pre>
+<hr>
+<h3>8.2 데이터 정합성 검증</h3>
+<p><strong>검증 스크립트</strong> (예시):</p>
+<pre><code class="language-python"><h1>scripts/validate_db.py</h1>
+def validate_orphaned_minutes():
+    """고아 회의록 검증 (meeting_dialogues에 없는 meeting_id)"""
+    query = """
+        SELECT m.meeting_id
+        FROM meeting_minutes m
+        LEFT JOIN meeting_dialogues d ON m.meeting_id = d.meeting_id
+        WHERE d.meeting_id IS NULL
+    """
+    orphans = db.execute_query(query).fetchall()
+    if orphans:
+        logger.warning(f"⚠️  고아 회의록 발견: {len(orphans)}개")
+</code></pre>
+<hr>
+<h2>9️⃣ 백업 및 복구</h2>
+<h3>9.1 SQLite 백업</h3>
+<p><strong>전체 백업</strong>:</p>
+<pre><code class="language-bash"><h1>CLI에서 실행</h1>
+sqlite3 database/genminute.db ".backup database/genminute_backup.db"
+</code></pre>
+<p><strong>Python 스크립트</strong>:</p>
+<pre><code class="language-python">import sqlite3
+import shutil
+
+def backup_database():
+    shutil.copy('database/genminute.db', 'database/genminute_backup.db')
+    logger.info("✅ SQLite 백업 완료")
+</code></pre>
+<hr>
+<h3>9.2 ChromaDB 백업</h3>
+<p><strong>디렉토리 전체 복사</strong>:</p>
+<pre><code class="language-bash">cp -r database/chroma_data database/chroma_data_backup
+</code></pre>
+<p><strong>Python 스크립트</strong>:</p>
+<pre><code class="language-python">import shutil
+
+def backup_chromadb():
+    shutil.copytree('database/chroma_data', 'database/chroma_data_backup')
+    logger.info("✅ ChromaDB 백업 완료")
+</code></pre>
+<hr>
+<h2>🔟 보안 고려사항</h2>
+<h3>10.1 SQL Injection 방지</h3>
+<p><strong>나쁜 예</strong>:</p>
+<pre><code class="language-python"><h1>❌ SQL Injection 취약</h1>
+query = f"SELECT * FROM users WHERE email = '{email}'"
+cursor.execute(query)
+</code></pre>
+<p><strong>좋은 예</strong>:</p>
+<pre><code class="language-python"><h1>✅ Parameterized Query 사용</h1>
+query = "SELECT * FROM users WHERE email = ?"
+cursor.execute(query, (email,))
+</code></pre>
+<p><strong>모든 쿼리가 파라미터화되어 있음</strong> (<code>utils/db_manager.py</code>)</p>
+<hr>
+<h3>10.2 권한 체크 레이어</h3>
+<p><strong>데이터베이스 레벨에서 권한 체크하지 않음</strong>:</p>
+<pre><code class="language-python"><h1>❌ DB 레벨 권한 체크 없음</h1>
+def get_meeting_by_id(self, meeting_id):
+    # user_id 체크 없이 바로 조회
+    return self.execute_query(
+        "SELECT * FROM meeting_dialogues WHERE meeting_id = ?",
+        (meeting_id,)
+    )
+</code></pre>
+<p><strong>애플리케이션 레벨에서 권한 체크</strong>:</p>
+<pre><code class="language-python"><h1>✅ 라우트에서 권한 체크</h1>
+@meetings_bp.route("/api/meetings/<meeting_id>")
+@login_required
+def get_meeting(meeting_id):
+    if not can_access_meeting(user_id, meeting_id):
+        return 403
+    return db.get_meeting_by_id(meeting_id)
+</code></pre>
+<p>→ <strong>레이어 분리 원칙</strong>: DB는 데이터 접근만, 권한은 비즈니스 로직에서</p>
+<hr>
+<h2>📈 주요 메트릭</h2>
+<table>
+<thead><tr>
+<th>항목</th>
+<th>SQLite</th>
+<th>ChromaDB</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>테이블/컬렉션 수</strong></td>
+<td>5개</td>
+<td>2개</td>
+</tr>
+<tr>
+<td><strong>평균 레코드 크기</strong></td>
+<td>~500 bytes</td>
+<td>~2KB (임베딩 포함)</td>
+</tr>
+<tr>
+<td><strong>조회 속도 (meeting_id)</strong></td>
+<td><10ms</td>
+<td><100ms (벡터 검색)</td>
+</tr>
+<tr>
+<td><strong>저장 공간 (회의 1개)</strong></td>
+<td>~50KB</td>
+<td>~500KB (임베딩 포함)</td>
+</tr>
+<tr>
+<td><strong>백업 소요 시간</strong></td>
+<td><1초</td>
+<td>~5초 (디렉토리 복사)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>🎓 학습 포인트</h2>
+<h3>핵심 개념 정리</h3>
+<ol>
+<li><strong>이중 DB 전략</strong>: 관계형(정확한 조회) + 벡터(의미 검색) 병행</li>
+<li><strong>정규화 vs 비정규화</strong>: meeting_dialogues는 title을 비정규화하여 조인 최소화</li>
+<li><strong>인덱스 최적화</strong>: 빈번한 쿼리 패턴에 맞춘 인덱스 설계</li>
+<li><strong>트랜잭션 관리</strong>: 일괄 작업 시 원자성 보장</li>
+<li><strong>권한 레이어 분리</strong>: DB는 데이터만, 권한은 애플리케이션에서</li>
+</ol>
+<hr>
+<h3>코드 리뷰 체크리스트</h3>
+<ul>
+<li>[ ] 모든 SQL 쿼리가 파라미터화되어 있는가?</li>
+<li>[ ] 트랜잭션이 필요한 작업에 커밋 제어가 있는가?</li>
+<li>[ ] 인덱스가 빈번한 WHERE 절에 맞춰 생성되었는가?</li>
+<li>[ ] ChromaDB 삭제 시 SQLite도 함께 삭제되는가?</li>
+<li>[ ] UNIQUE 제약 조건이 적절히 설정되어 있는가?</li>
+<li>[ ] 외래 키(FK) 관계가 명확히 정의되어 있는가?</li>
+</ul>
+<hr>
+<h2>📞 다음 단계</h2>
+<ul>
+<li><strong>라우트 상세 분석</strong>: <code>08_routes_detail.md</code>로 이동</li>
+<li><strong>유틸리티 함수 심화</strong>: <code>09_utils_detail.md</code> 참고</li>
+<li><strong>API 전체 문서</strong>: <code>11_api_specification.md</code> 참고</li>
+</ul>
+<hr>
+<h2>🔗 관련 파일</h2>
+<h3>초기화</h3>
+<ul>
+<li><code>init_db.py</code> - 데이터베이스 스키마 정의 및 초기화</li>
+</ul>
+<h3>데이터 관리</h3>
+<ul>
+<li><code>utils/db_manager.py</code> - SQLite CRUD 작업</li>
+<li><code>utils/vector_db_manager.py</code> - ChromaDB 벡터 작업</li>
+</ul>
+<h3>권한 관리</h3>
+<ul>
+<li><code>utils/user_manager.py</code> - 사용자 및 공유 관련 DB 작업</li>
+</ul>
+        </article>
+
+        <!-- 이전/다음 페이지 네비게이션 -->
+        <nav class="page-nav">
+            <a href="06_chatbot_rag.html" class="prev">← 이전: 챗봇 (RAG)</a>
+            <a href="08_routes_detail.html" class="next">다음: 라우트 상세 →</a>
+        </nav>
+    </main>
+
+    <!-- JavaScript -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+</body>
+</html>

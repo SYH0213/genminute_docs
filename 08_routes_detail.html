@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>08. 라우트 상세 분석 (1시간 읽기) - Minute AI Documentation</title>
+    <link rel="stylesheet" href="assets/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>📚 Minute AI</h2>
+            <p>문서 가이드</p>
+        </div>
+        <nav class="nav-menu">
+            
+        <a href="index.html" class="nav-item ">
+            <span class="nav-title">00. 홈</span>
+            <span class="nav-time">🏠</span>
+        </a>
+
+        <a href="01_overview.html" class="nav-item ">
+            <span class="nav-title">01. 개요</span>
+            <span class="nav-time">5분</span>
+        </a>
+        
+        <a href="02_architecture.html" class="nav-item ">
+            <span class="nav-title">02. 아키텍처</span>
+            <span class="nav-time">15분</span>
+        </a>
+        
+        <a href="03_authentication.html" class="nav-item ">
+            <span class="nav-title">03. 인증</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="04_file_upload_stt.html" class="nav-item ">
+            <span class="nav-title">04. 파일 업로드 & STT</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="05_summarization_minutes.html" class="nav-item ">
+            <span class="nav-title">05. 요약 & 회의록</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="06_chatbot_rag.html" class="nav-item ">
+            <span class="nav-title">06. 챗봇 (RAG)</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="07_database.html" class="nav-item ">
+            <span class="nav-title">07. 데이터베이스</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="08_routes_detail.html" class="nav-item active">
+            <span class="nav-title">08. 라우트 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="09_utils_detail.html" class="nav-item ">
+            <span class="nav-title">09. 유틸리티 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="10_services_detail.html" class="nav-item ">
+            <span class="nav-title">10. 서비스 상세</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="11_api_specification.html" class="nav-item ">
+            <span class="nav-title">11. API 명세</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        <a href="12_code_review_checklist.html" class="nav-item ">
+            <span class="nav-title">12. 코드 리뷰</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        </nav>
+    </aside>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="content">
+        <article class="markdown-body">
+            <h1>08. 라우트 상세 분석 (1시간 읽기)</h1>
+<blockquote><strong>레벨 4</strong>: 모든 HTTP 엔드포인트의 상세 구현 및 비즈니스 로직 분석</blockquote>
+<hr>
+<h2>🎯 이 문서에서 다루는 내용</h2>
+<blockquote>💡 <strong>초보자를 위한 설명</strong></blockquote>
+<blockquote><strong>라우트(Route)</strong>란? → 웹사이트 주소와 기능을 연결하는 것!</blockquote>
+<blockquote>- <strong>비유</strong>: 은행에서 "1번 창구는 입출금, 2번 창구는 대출, 3번 창구는 환전"</blockquote>
+<blockquote>- <strong>예시</strong>: "/login" 주소로 가면 → 로그인 기능 실행!</blockquote>
+<blockquote>- 우리는 5개 창구(Blueprint)로 나눠서 관리해요!</blockquote>
+<ol>
+<li><strong>Blueprint 구조</strong>: 5개 라우트 모듈의 역할 분담 (💡 5개 창구로 업무 분담!)</li>
+<li><strong>auth 라우트</strong>: 로그인/로그아웃 흐름 (💡 1번 창구: 출입 관리)</li>
+<li><strong>meetings 라우트</strong>: 회의 CRUD 및 파일 업로드 (💡 2번 창구: 회의록 관리)</li>
+<li><strong>summary 라우트</strong>: 요약 및 회의록 생성 (💡 3번 창구: 요약 만들기)</li>
+<li><strong>chat 라우트</strong>: RAG 챗봇 질의응답 (💡 4번 창구: 질문 답변)</li>
+<li><strong>admin 라우트</strong>: 관리자 전용 디버그 도구 (💡 5번 창구: 관리자 전용)</li>
+</ol>
+<hr>
+<h2>📊 Blueprint 아키텍처</h2>
+<blockquote>🎯 <strong>쉽게 말하면?</strong> → 프로그램을 5개 부서로 나눠서 관리해요!</blockquote>
+<h3>구조 다이어그램</h3>
+<pre><code class="language-">app.py (💡 본사!)
+    ↓
+register_blueprints() (💡 5개 부서 연결하기!)
+    ↓
+┌─────────────────────────────────────────┐
+│  1. auth_bp (prefix: /auth)             │ (💡 1번 부서: 로그인 담당!)
+│     - /auth/login_page                  │ (💡 로그인 화면 보여주기)
+│     - /api/login                        │ (💡 로그인 처리하기)
+│     - /api/logout                       │ (💡 로그아웃 처리하기)
+└─────────────────────────────────────────┘
+┌─────────────────────────────────────────┐
+│  2. meetings_bp (prefix: /)             │ (💡 2번 부서: 회의록 관리!)
+│     - /api/meetings (CRUD)              │ (💡 회의록 보기/수정/삭제)
+│     - /api/upload (SSE streaming)       │ (💡 파일 업로드 + 진행상황 알림)
+│     - /notes/<meeting_id> (viewer)      │ (💡 회의록 상세 보기)
+└─────────────────────────────────────────┘
+┌─────────────────────────────────────────┐
+│  3. summary_bp (prefix: /)              │ (💡 3번 부서: 요약 만들기!)
+│     - /api/summarize/<meeting_id>       │ (💡 AI가 요약 생성)
+│     - /api/generate_minutes/<...>       │ (💡 AI가 회의록 생성)
+└─────────────────────────────────────────┘
+┌─────────────────────────────────────────┐
+│  4. chat_bp (prefix: /)                 │ (💡 4번 부서: 챗봇 답변!)
+│     - /api/chat                         │ (💡 질문하면 답변해주기)
+└─────────────────────────────────────────┘
+┌─────────────────────────────────────────┐
+│  5. admin_bp (prefix: /admin)           │ (💡 5번 부서: 관리자 전용!)
+│     - /admin/dashboard                  │ (💡 관리자 대시보드)
+│     - /admin/api/search_vector          │ (💡 검색 테스트)
+└─────────────────────────────────────────┘
+</code></pre>
+<p><strong>등록 코드</strong> (<code>routes/__init__.py:7-30</code>):</p>
+<pre><code class="language-python">def register_blueprints(app):
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(meetings_bp)
+    app.register_blueprint(summary_bp)
+    app.register_blueprint(chat_bp)
+    app.register_blueprint(admin_bp)
+</code></pre>
+<hr>
+<h2>1️⃣ Auth 라우트 (routes/auth.py)</h2>
+<h3>1.1 로그인 페이지 렌더링</h3>
+<p><strong>엔드포인트</strong>: <code>GET /auth/login_page</code></p>
+<p><strong>코드 위치</strong>: <code>routes/auth.py:21-27</code></p>
+<pre><code class="language-python">@auth_bp.route("/login_page")
+def login_page():
+    """Google OAuth 로그인 페이지 렌더링"""
+    return render_template("login.html")
+</code></pre>
+<p><strong>응답</strong>: <code>templates/login.html</code> (Firebase Auth UI 포함)</p>
+<hr>
+<h3>1.2 로그인 처리 (Firebase ID Token 검증)</h3>
+<p><strong>엔드포인트</strong>: <code>POST /api/login</code></p>
+<p><strong>코드 위치</strong>: <code>routes/auth.py:30-98</code></p>
+<p><strong>요청 예시</strong>:</p>
+<pre><code class="language-bash">curl -X POST http://localhost:5050/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"idToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6..."}'
+</code></pre>
+<p><strong>처리 흐름</strong>:</p>
+<pre><code class="language-python">def login():
+    # 1. 요청 본문에서 idToken 추출
+    id_token = request.json.get('idToken')
+
+    # 2. Firebase Admin SDK로 토큰 검증
+    user_info = verify_id_token(id_token)
+    # → {
+    #     'uid': 'abc123',
+    #     'email': 'user@example.com',
+    #     'name': 'John Doe',
+    #     'picture': 'https://...'
+    #   }
+
+    # 3. SQLite에서 사용자 조회 또는 생성
+    user = get_or_create_user(
+        google_id=user_info['uid'],
+        email=user_info['email'],
+        name=user_info.get('name'),
+        profile_picture=user_info.get('picture')
+    )
+
+    # 4. Flask 세션에 사용자 ID 저장
+    session['user_id'] = user['id']
+    session['email'] = user['email']
+    session['name'] = user['name']
+
+    # 5. 성공 응답
+    return jsonify({
+        "success": True,
+        "user": {
+            "name": user['name'],
+            "email": user['email'],
+            "role": user['role']
+        }
+    })
+</code></pre>
+<p><strong>에러 처리</strong>:</p>
+<ul>
+<li>토큰 없음 → <code>400 Bad Request</code></li>
+<li>토큰 검증 실패 → <code>401 Unauthorized</code></li>
+<li>DB 에러 → <code>500 Internal Server Error</code></li>
+</ul>
+<hr>
+<h3>1.3 로그아웃</h3>
+<p><strong>엔드포인트</strong>: <code>POST /api/logout</code></p>
+<p><strong>코드 위치</strong>: <code>routes/auth.py:101-138</code></p>
+<pre><code class="language-python">@auth_bp.route("/api/logout", methods=["POST"])
+@login_required
+def logout():
+    # 세션 초기화
+    session.clear()
+
+    return jsonify({
+        "success": True,
+        "message": "로그아웃되었습니다."
+    })
+</code></pre>
+<hr>
+<h2>2️⃣ Meetings 라우트 (routes/meetings.py)</h2>
+<h3>2.1 회의 목록 조회</h3>
+<p><strong>엔드포인트</strong>: <code>GET /api/meetings</code></p>
+<p><strong>코드 위치</strong>: <code>routes/meetings.py:37-119</code></p>
+<p><strong>응답 예시</strong>:</p>
+<pre><code class="language-json">{
+  "owned_meetings": [
+    {
+      "meeting_id": "abc123",
+      "title": "팀 회의",
+      "meeting_date": "2025-11-08 14:00:00",
+      "audio_file": "abc123_audio.wav",
+      "has_summary": true,
+      "has_minutes": true
+    }
+  ],
+  "shared_meetings": [
+    {
+      "meeting_id": "def456",
+      "title": "임원 회의",
+      "owner_name": "김철수",
+      "permission": "read"
+    }
+  ]
+}
+</code></pre>
+<p><strong>처리 흐름</strong>:</p>
+<pre><code class="language-python">def get_meetings():
+    user_id = session['user_id']
+
+    # 1. 본인이 소유한 회의
+    owned = db.get_user_meetings(user_id)
+
+    # 2. 공유받은 회의
+    shared = get_shared_meetings_for_user(user_id)
+
+    # 3. 각 회의의 요약/회의록 존재 여부 확인
+    for meeting in owned:
+        meeting['has_summary'] = vdb_manager.has_subtopic(meeting['meeting_id'])
+        meeting['has_minutes'] = db.has_minutes(meeting['meeting_id'])
+
+    return jsonify({
+        "owned_meetings": owned,
+        "shared_meetings": shared
+    })
+</code></pre>
+<hr>
+<h3>2.2 회의 상세 조회</h3>
+<p><strong>엔드포인트</strong>: <code>GET /api/meetings/<meeting_id></code></p>
+<p><strong>코드 위치</strong>: <code>routes/meetings.py:122-182</code></p>
+<p><strong>응답 예시</strong>:</p>
+<pre><code class="language-json">{
+  "meeting_id": "abc123",
+  "title": "팀 회의",
+  "meeting_date": "2025-11-08 14:00:00",
+  "segments": [
+    {
+      "speaker_label": "1",
+      "start_time": 0.0,
+      "segment": "안녕하세요. 회의 시작하겠습니다.",
+      "confidence": 0.95
+    }
+  ],
+  "speaker_stats": {
+    "labels": ["화자 1", "화자 2"],
+    "data": [60, 40]
+  }
+}
+</code></pre>
+<p><strong>권한 체크</strong>:</p>
+<pre><code class="language-python">if not can_access_meeting(user_id, meeting_id):
+    return jsonify({"error": "접근 권한이 없습니다."}), 403
+</code></pre>
+<hr>
+<h3>2.3 회의 생성 (메타데이터만)</h3>
+<p><strong>엔드포인트</strong>: <code>POST /api/meetings</code></p>
+<p><strong>코드 위치</strong>: <code>routes/meetings.py:185-246</code></p>
+<p><strong>요청 예시</strong>:</p>
+<pre><code class="language-json">{
+  "title": "팀 회의",
+  "meeting_date": "2025-11-08T14:00"
+}
+</code></pre>
+<p><strong>처리 흐름</strong>:</p>
+<pre><code class="language-python">def create_meeting():
+    # 1. 제목 검증
+    is_valid, error = validate_title(title)
+    if not is_valid:
+        return jsonify({"error": error}), 400
+
+    # 2. UUID 생성
+    meeting_id = str(uuid.uuid4())
+
+    # 3. 날짜 파싱
+    meeting_date_str = parse_meeting_date(meeting_date)
+
+    # 4. DB에 더미 레코드 생성 (업로드 전)
+    db.execute_query("""
+        INSERT INTO meeting_dialogues
+        (meeting_id, title, meeting_date, owner_id, segment)
+        VALUES (?, ?, ?, ?, ?)
+    """, (meeting_id, title, meeting_date_str, user_id, ""))
+
+    return jsonify({"meeting_id": meeting_id})
+</code></pre>
+<hr>
+<h3>2.4 파일 업로드 (SSE Streaming)</h3>
+<p><strong>엔드포인트</strong>: <code>POST /api/upload</code></p>
+<p><strong>코드 위치</strong>: <code>routes/meetings.py:249-429</code></p>
+<p><strong>요청 예시</strong> (multipart/form-data):</p>
+<pre><code class="language-bash">curl -X POST http://localhost:5050/api/upload \
+  -F "audio=@meeting.mp3" \
+  -F "title=팀 회의" \
+  -F "meeting_date=2025-11-08T14:00"
+</code></pre>
+<p><strong>SSE 스트리밍 응답</strong>:</p>
+<pre><code class="language-">data: {"step":"upload","message":"파일 업로드 중...","icon":"📤","progress":0}
+
+data: {"step":"validation","message":"파일 검증 중...","icon":"🔍","progress":10}
+
+data: {"step":"conversion","message":"비디오 변환 중...","icon":"🎬","progress":20}
+
+data: {"step":"stt","message":"음성 인식 중...","icon":"🎤","progress":40}
+
+data: {"step":"chunking","message":"스마트 청킹 중...","icon":"📝","progress":70}
+
+data: {"step":"mindmap","message":"마인드맵 생성 중...","icon":"🗺️","progress":90}
+
+data: {"step":"complete","message":"완료!","meeting_id":"abc123","progress":100}
+</code></pre>
+<p><strong>전체 처리 흐름</strong>:</p>
+<pre><code class="language-python">def upload():
+    def generate():
+        # 1. 파일 업로드 및 검증
+        yield sse_event("upload", "파일 업로드 중...", progress=0)
+        audio_path = upload_service.save_file(audio_file, meeting_id)
+
+        # 2. 비디오 변환 (MP4인 경우)
+        yield sse_event("conversion", "비디오 변환 중...", progress=20)
+        if is_video:
+            audio_path = upload_service.convert_video_to_audio(audio_path)
+
+        # 3. STT 처리
+        yield sse_event("stt", "음성 인식 중...", progress=40)
+        segments = stt_manager.transcribe_audio(audio_path)
+
+        # 4. DB 저장
+        yield sse_event("db", "데이터베이스 저장 중...", progress=60)
+        db.save_meeting_data(meeting_id, segments, ...)
+
+        # 5. 스마트 청킹 + ChromaDB 저장
+        yield sse_event("chunking", "스마트 청킹 중...", progress=70)
+        vdb_manager.add_meeting(meeting_id, ...)
+
+        # 6. 마인드맵 생성
+        yield sse_event("mindmap", "마인드맵 생성 중...", progress=90)
+        mindmap_content = stt_manager.extract_mindmap_keywords(...)
+        db.save_mindmap(meeting_id, mindmap_content)
+
+        # 7. 완료
+        yield sse_event("complete", "완료!", meeting_id=meeting_id, progress=100)
+
+    return Response(generate(), mimetype='text/event-stream')
+</code></pre>
+<hr>
+<h3>2.5 회의 수정</h3>
+<p><strong>엔드포인트</strong>: <code>PATCH /api/meetings/<meeting_id></code></p>
+<p><strong>코드 위치</strong>: <code>routes/meetings.py:432-476</code></p>
+<p><strong>요청 예시</strong>:</p>
+<pre><code class="language-json">{
+  "title": "수정된 팀 회의 제목"
+}
+</code></pre>
+<p><strong>처리</strong>:</p>
+<pre><code class="language-python">def update_meeting(meeting_id):
+    # 1. 소유자 확인
+    if not can_edit_meeting(user_id, meeting_id):
+        return 403
+
+    # 2. 제목 업데이트
+    db.execute_query("""
+        UPDATE meeting_dialogues
+        SET title = ?
+        WHERE meeting_id = ?
+    """, (new_title, meeting_id))
+
+    # 3. ChromaDB 메타데이터도 업데이트
+    vdb_manager.update_meeting_metadata(meeting_id, title=new_title)
+</code></pre>
+<hr>
+<h3>2.6 회의 삭제</h3>
+<p><strong>엔드포인트</strong>: <code>DELETE /api/meetings/<meeting_id></code></p>
+<p><strong>코드 위치</strong>: <code>routes/meetings.py:479-517</code></p>
+<p><strong>처리 흐름</strong>:</p>
+<pre><code class="language-python">def delete_meeting(meeting_id):
+    # 1. 소유자 확인
+    if not can_edit_meeting(user_id, meeting_id):
+        return 403
+
+    # 2. DB 삭제 (SQLite + ChromaDB 모두)
+    db.delete_meeting(meeting_id)
+
+    # 3. 파일 삭제
+    audio_file_path = get_audio_file_path(meeting_id)
+    if os.path.exists(audio_file_path):
+        os.remove(audio_file_path)
+</code></pre>
+<hr>
+<h3>2.7 회의 공유</h3>
+<p><strong>엔드포인트</strong>: <code>POST /api/meetings/<meeting_id>/share</code></p>
+<p><strong>코드 위치</strong>: <code>routes/meetings.py:520-562</code></p>
+<p><strong>요청 예시</strong>:</p>
+<pre><code class="language-json">{
+  "email": "colleague@example.com",
+  "permission": "read"
+}
+</code></pre>
+<p><strong>처리</strong>:</p>
+<pre><code class="language-python">def share_meeting(meeting_id):
+    # 1. 소유자 확인
+    if not can_edit_meeting(user_id, meeting_id):
+        return 403
+
+    # 2. 대상 사용자 조회
+    target_user = get_user_by_email(email)
+    if not target_user:
+        return 404
+
+    # 3. 공유 테이블에 INSERT
+    share_meeting(
+        meeting_id=meeting_id,
+        owner_id=user_id,
+        shared_user_id=target_user['id'],
+        permission=permission
+    )
+</code></pre>
+<hr>
+<h3>2.8 회의 공유 해제</h3>
+<p><strong>엔드포인트</strong>: <code>DELETE /api/meetings/<meeting_id>/share/<user_id></code></p>
+<p><strong>코드 위치</strong>: <code>routes/meetings.py:565-603</code></p>
+<hr>
+<h2>3️⃣ Summary 라우트 (routes/summary.py)</h2>
+<h3>3.1 문단 요약 생성</h3>
+<p><strong>엔드포인트</strong>: <code>POST /api/summarize/<meeting_id></code></p>
+<p><strong>코드 위치</strong>: <code>routes/summary.py:25-90</code></p>
+<p><strong>처리 흐름</strong>:</p>
+<pre><code class="language-python">def summarize(meeting_id):
+    # 1. 전사 내용 조회
+    rows = db.get_meeting_by_id(meeting_id)
+    transcript_text = " ".join([row['segment'] for row in rows])
+
+    # 2. Gemini로 요약 생성
+    summary_content = stt_manager.subtopic_generate(title, transcript_text)
+
+    # 3. ChromaDB에 저장
+    vdb_manager.add_meeting_as_subtopic(
+        meeting_id, title, meeting_date, audio_file, summary_content
+    )
+
+    return jsonify({
+        "success": True,
+        "summary": summary_content
+    })
+</code></pre>
+<hr>
+<h3>3.2 요약 존재 여부 확인</h3>
+<p><strong>엔드포인트</strong>: <code>GET /api/check_summary/<meeting_id></code></p>
+<p><strong>코드 위치</strong>: <code>routes/summary.py:93-136</code></p>
+<p><strong>응답 예시</strong>:</p>
+<pre><code class="language-json">{
+  "success": true,
+  "has_summary": true,
+  "summary": "### 주제 1\n* 내용..."
+}
+</code></pre>
+<hr>
+<h3>3.3 회의록 생성</h3>
+<p><strong>엔드포인트</strong>: <code>POST /api/generate_minutes/<meeting_id></code></p>
+<p><strong>코드 위치</strong>: <code>routes/summary.py:139-211</code></p>
+<p><strong>처리 흐름</strong>:</p>
+<pre><code class="language-python">def generate_minutes(meeting_id):
+    # 1. 전사 내용 + 청크 조회
+    transcript_text = ...
+    chunks_content = vdb_manager.get_chunks_by_meeting_id(meeting_id)
+
+    # 2. Gemini로 회의록 생성
+    minutes_content = stt_manager.generate_minutes(
+        title, transcript_text, chunks_content, meeting_date
+    )
+
+    # 3. SQLite에 저장
+    db.save_minutes(meeting_id, title, meeting_date, minutes_content)
+</code></pre>
+<hr>
+<h3>3.4 회의록 조회</h3>
+<p><strong>엔드포인트</strong>: <code>GET /api/get_minutes/<meeting_id></code></p>
+<p><strong>코드 위치</strong>: <code>routes/summary.py:214-259</code></p>
+<hr>
+<h2>4️⃣ Chat 라우트 (routes/chat.py)</h2>
+<h3>4.1 챗봇 질의응답</h3>
+<p><strong>엔드포인트</strong>: <code>POST /api/chat</code></p>
+<p><strong>코드 위치</strong>: <code>routes/chat.py:23-85</code></p>
+<p><strong>요청 예시</strong>:</p>
+<pre><code class="language-json">{
+  "query": "이번 회의의 주요 결정 사항은?",
+  "meeting_id": "abc123"  // Optional
+}
+</code></pre>
+<p><strong>처리 흐름</strong>:</p>
+<pre><code class="language-python">def chat():
+    user_id = session['user_id']
+    query = data.get('query')
+    meeting_id = data.get('meeting_id')  # Optional
+
+    # 1. 권한 기반 접근 가능한 노트 목록
+    if meeting_id:
+        if not can_access_meeting(user_id, meeting_id):
+            return 403
+        accessible_meeting_ids = [meeting_id]
+    else:
+        accessible_meeting_ids = get_user_accessible_meeting_ids(user_id)
+
+    # 2. RAG 처리
+    result = chat_manager.process_query(
+        query=query,
+        accessible_meeting_ids=accessible_meeting_ids
+    )
+
+    return jsonify(result)
+</code></pre>
+<p><strong>응답 예시</strong>:</p>
+<pre><code class="language-json">{
+  "success": true,
+  "answer": "주요 결정 사항은...",
+  "sources": [
+    {"type": "chunk", "meeting_id": "abc123", "title": "팀 회의", ...}
+  ]
+}
+</code></pre>
+<hr>
+<h2>5️⃣ Admin 라우트 (routes/admin.py)</h2>
+<h3>5.1 Admin 대시보드</h3>
+<p><strong>엔드포인트</strong>: <code>GET /admin/dashboard</code></p>
+<p><strong>코드 위치</strong>: <code>routes/admin.py:26-50</code></p>
+<p><strong>권한 체크</strong>:</p>
+<pre><code class="language-python">@admin_bp.route("/dashboard")
+@login_required
+@admin_required
+def dashboard():
+    return render_template("admin_dashboard.html")
+</code></pre>
+<hr>
+<h3>5.2 벡터 검색 테스트</h3>
+<p><strong>엔드포인트</strong>: <code>POST /admin/api/search_vector</code></p>
+<p><strong>코드 위치</strong>: <code>routes/admin.py:53-155</code></p>
+<p><strong>요청 예시</strong>:</p>
+<pre><code class="language-json">{
+  "query": "예산",
+  "db_type": "chunks",
+  "k": 5
+}
+</code></pre>
+<p><strong>응답 예시</strong>:</p>
+<pre><code class="language-json">{
+  "success": true,
+  "results": [
+    {
+      "content": "예산은 500만원으로...",
+      "metadata": {"meeting_id": "abc123", "title": "팀 회의", ...},
+      "score": 0.87
+    }
+  ]
+}
+</code></pre>
+<hr>
+<h3>5.3 스크립트 입력 테스트</h3>
+<p><strong>엔드포인트</strong>: <code>POST /admin/api/script_input</code></p>
+<p><strong>코드 위치</strong>: <code>routes/admin.py:158-293</code></p>
+<p><strong>목적</strong>: 음성 파일 없이 텍스트 스크립트로 회의 생성 (테스트용)</p>
+<p><strong>요청 예시</strong>:</p>
+<pre><code class="language-json">{
+  "title": "테스트 회의",
+  "script_text": "화자1: 안녕하세요\n화자2: 반갑습니다",
+  "meeting_date": "2025-11-08T14:00"
+}
+</code></pre>
+<hr>
+<h2>📈 엔드포인트 요약표</h2>
+<table>
+<thead><tr>
+<th>경로</th>
+<th>메서드</th>
+<th>인증</th>
+<th>Admin</th>
+<th>설명</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code>/auth/login_page</code></td>
+<td>GET</td>
+<td>❌</td>
+<td>❌</td>
+<td>로그인 페이지</td>
+</tr>
+<tr>
+<td><code>/api/login</code></td>
+<td>POST</td>
+<td>❌</td>
+<td>❌</td>
+<td>Firebase 로그인</td>
+</tr>
+<tr>
+<td><code>/api/logout</code></td>
+<td>POST</td>
+<td>✅</td>
+<td>❌</td>
+<td>로그아웃</td>
+</tr>
+<tr>
+<td><code>/api/meetings</code></td>
+<td>GET</td>
+<td>✅</td>
+<td>❌</td>
+<td>회의 목록</td>
+</tr>
+<tr>
+<td><code>/api/meetings/<id></code></td>
+<td>GET</td>
+<td>✅</td>
+<td>❌</td>
+<td>회의 상세</td>
+</tr>
+<tr>
+<td><code>/api/meetings</code></td>
+<td>POST</td>
+<td>✅</td>
+<td>❌</td>
+<td>회의 생성</td>
+</tr>
+<tr>
+<td><code>/api/meetings/<id></code></td>
+<td>PATCH</td>
+<td>✅</td>
+<td>❌</td>
+<td>회의 수정</td>
+</tr>
+<tr>
+<td><code>/api/meetings/<id></code></td>
+<td>DELETE</td>
+<td>✅</td>
+<td>❌</td>
+<td>회의 삭제</td>
+</tr>
+<tr>
+<td><code>/api/upload</code></td>
+<td>POST</td>
+<td>✅</td>
+<td>❌</td>
+<td>파일 업로드 (SSE)</td>
+</tr>
+<tr>
+<td><code>/api/summarize/<id></code></td>
+<td>POST</td>
+<td>✅</td>
+<td>❌</td>
+<td>문단 요약 생성</td>
+</tr>
+<tr>
+<td><code>/api/generate_minutes/<id></code></td>
+<td>POST</td>
+<td>✅</td>
+<td>❌</td>
+<td>회의록 생성</td>
+</tr>
+<tr>
+<td><code>/api/chat</code></td>
+<td>POST</td>
+<td>✅</td>
+<td>❌</td>
+<td>챗봇 질의응답</td>
+</tr>
+<tr>
+<td><code>/admin/dashboard</code></td>
+<td>GET</td>
+<td>✅</td>
+<td>✅</td>
+<td>Admin 대시보드</td>
+</tr>
+<tr>
+<td><code>/admin/api/search_vector</code></td>
+<td>POST</td>
+<td>✅</td>
+<td>✅</td>
+<td>벡터 검색 테스트</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>🎓 학습 포인트</h2>
+<ol>
+<li><strong>Blueprint 패턴</strong>: 기능별 라우트 분리로 코드 구조화</li>
+<li><strong>SSE Streaming</strong>: 긴 작업의 진행 상황 실시간 전달</li>
+<li><strong>권한 데코레이터</strong>: <code>@login_required</code>, <code>@admin_required</code>로 일관된 보안</li>
+<li><strong>RESTful API</strong>: HTTP 메서드와 URL 구조의 일관성</li>
+<li><strong>에러 핸들링</strong>: 각 엔드포인트에서 적절한 HTTP 상태 코드 반환</li>
+</ol>
+<hr>
+<h2>📞 다음 단계</h2>
+<ul>
+<li><strong>유틸리티 함수 심화</strong>: <code>09_utils_detail.md</code>로 이동</li>
+<li><strong>API 전체 명세</strong>: <code>11_api_specification.md</code> 참고</li>
+</ul>
+        </article>
+
+        <!-- 이전/다음 페이지 네비게이션 -->
+        <nav class="page-nav">
+            <a href="07_database.html" class="prev">← 이전: 데이터베이스</a>
+            <a href="09_utils_detail.html" class="next">다음: 유틸리티 상세 →</a>
+        </nav>
+    </main>
+
+    <!-- JavaScript -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+</body>
+</html>

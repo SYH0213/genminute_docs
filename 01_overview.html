@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>01. Minute AI 프로젝트 개요 (5분 읽기) - Minute AI Documentation</title>
+    <link rel="stylesheet" href="assets/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>📚 Minute AI</h2>
+            <p>문서 가이드</p>
+        </div>
+        <nav class="nav-menu">
+
+        <a href="index.html" class="nav-item ">
+            <span class="nav-title">00. 홈</span>
+            <span class="nav-time">🏠</span>
+        </a>
+
+        <a href="01_overview.html" class="nav-item active">
+            <span class="nav-title">01. 개요</span>
+            <span class="nav-time">5분</span>
+        </a>
+        
+        <a href="02_architecture.html" class="nav-item ">
+            <span class="nav-title">02. 아키텍처</span>
+            <span class="nav-time">15분</span>
+        </a>
+        
+        <a href="03_authentication.html" class="nav-item ">
+            <span class="nav-title">03. 인증</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="04_file_upload_stt.html" class="nav-item ">
+            <span class="nav-title">04. 파일 업로드 & STT</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="05_summarization_minutes.html" class="nav-item ">
+            <span class="nav-title">05. 요약 & 회의록</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="06_chatbot_rag.html" class="nav-item ">
+            <span class="nav-title">06. 챗봇 (RAG)</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="07_database.html" class="nav-item ">
+            <span class="nav-title">07. 데이터베이스</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="08_routes_detail.html" class="nav-item ">
+            <span class="nav-title">08. 라우트 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="09_utils_detail.html" class="nav-item ">
+            <span class="nav-title">09. 유틸리티 상세</span>
+            <span class="nav-time">1시간</span>
+        </a>
+        
+        <a href="10_services_detail.html" class="nav-item ">
+            <span class="nav-title">10. 서비스 상세</span>
+            <span class="nav-time">30분</span>
+        </a>
+        
+        <a href="11_api_specification.html" class="nav-item ">
+            <span class="nav-title">11. API 명세</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        <a href="12_code_review_checklist.html" class="nav-item ">
+            <span class="nav-title">12. 코드 리뷰</span>
+            <span class="nav-time">참고</span>
+        </a>
+        
+        </nav>
+    </aside>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="content">
+        <article class="markdown-body">
+            <h1>01. Minute AI 프로젝트 개요 (5분 읽기)</h1>
+<blockquote><strong>레벨 1</strong>: 처음 프로젝트를 접하는 사람을 위한 빠른 이해 가이드</blockquote>
+<hr>
+<h2>🎯 프로젝트 한 줄 요약</h2>
+<p><strong>회의 음성/영상을 업로드하면 AI가 자동으로 전사, 요약, 회의록을 생성하고 챗봇으로 질의응답까지 제공하는 웹 서비스</strong></p>
+<hr>
+<h2>📌 핵심 기능 3줄 요약</h2>
+<blockquote>💡 <strong>초보자를 위한 용어 설명</strong></blockquote>
+<blockquote>- <strong>STT</strong>: Speech-to-Text의 약자로, "음성을 글자로 바꾸기"를 의미해요!</blockquote>
+<blockquote>- <strong>전사</strong>: 말한 내용을 그대로 글로 옮겨 적는 것 (예: 회의 녹음 → 회의록 텍스트)</blockquote>
+<blockquote>- <strong>RAG</strong>: 검색한 문서를 바탕으로 답변하는 AI 방식 (환각 방지!)</blockquote>
+<ol>
+<li><strong>STT (Speech-to-Text)</strong>: 음성/영상 파일 → Gemini 2.5 Pro로 화자 분리 + 전사</li>
+<ul><li>🎯 <strong>쉽게 말하면?</strong> → 회의 녹음 파일을 업로드하면 "누가, 언제, 무슨 말을 했는지" 자동으로 글로 변환해줘요!</li></ul>
+<li><strong>AI 요약 & 회의록</strong>: 전사 내용 → Gemini가 문단 요약 + 정식 회의록 + 마인드맵 생성</li>
+<ul><li>🎯 <strong>쉽게 말하면?</strong> → 긴 회의 내용을 AI가 요약해서 "오늘 회의 핵심은 이거야!" 하고 정리해줘요!</li></ul>
+<li><strong>RAG 챗봇</strong>: ChromaDB 벡터 검색 + Gemini 2.5 Flash로 회의 내용 기반 Q&A</li>
+<ul><li>🎯 <strong>쉽게 말하면?</strong> → "이번 회의에서 예산은 얼마로 정했어?" 같은 질문을 하면 회의록에서 찾아서 답변해줘요!</li></ul>
+</ol>
+<hr>
+<h2>🛠️ 기술 스택</h2>
+<blockquote>💡 <strong>초보자를 위한 설명</strong></blockquote>
+<blockquote>- <strong>Flask</strong>: Python으로 만든 웹사이트 제작 도구 (레스토랑의 주방장 역할)</blockquote>
+<blockquote>- <strong>Gemini</strong>: 구글이 만든 AI (음성 듣기, 요약하기 전문가)</blockquote>
+<blockquote>- <strong>ChromaDB</strong>: 의미가 비슷한 문서를 찾아주는 특별한 저장소 (똑똑한 도서관 사서)</blockquote>
+<blockquote>- <strong>SQLite</strong>: 일반적인 데이터를 저장하는 파일 형태의 데이터베이스 (엑셀 파일처럼 표로 정리)</blockquote>
+<blockquote>- <strong>Firebase</strong>: 구글 로그인 기능을 쉽게 만들어주는 서비스</blockquote>
+<h3>Backend</h3>
+<pre><code class="language-">Flask 3.1.2                    # 웹 프레임워크
+├── Google Gemini 2.5 Pro      # STT, 요약, 회의록 생성
+├── Google Gemini 2.5 Flash    # 챗봇, 마인드맵
+├── ChromaDB                   # 벡터 데이터베이스
+├── OpenAI Embeddings          # text-embedding-ada-002
+├── SQLite                     # 관계형 데이터베이스
+├── Firebase Authentication    # Google OAuth 로그인
+└── ffmpeg                     # 비디오 → 오디오 변환
+</code></pre>
+<h3>Frontend</h3>
+<pre><code class="language-">Jinja2 템플릿
+├── Vanilla JavaScript
+├── Chart.js (화자 비중 시각화)
+└── Markmap (마인드맵 렌더링)
+</code></pre>
+<hr>
+<h2>📊 시스템 플로우 다이어그램</h2>
+<blockquote>🎯 <strong>쉽게 말하면?</strong> → 회의 파일을 업로드하면 아래 7단계를 거쳐서 자동으로 회의록이 완성돼요!</blockquote>
+<pre><code class="language-">[사용자 업로드]
+    ↓
+┌─────────────────────────────────────┐
+│  1. 파일 업로드 & 검증              │
+│     - WAV, MP3, M4A, FLAC, MP4      │
+│     - 최대 500MB                    │
+└─────────────────────────────────────┘
+    ↓ (💡 파일 형식과 크기가 맞는지 확인해요!)
+┌─────────────────────────────────────┐
+│  2. 비디오 변환 (MP4인 경우)        │
+│     - ffmpeg로 WAV 추출             │
+└─────────────────────────────────────┘
+    ↓ (💡 영상 파일이면 음성만 추출해요!)
+┌─────────────────────────────────────┐
+│  3. Gemini STT 처리                 │
+│     - 화자 분리 (SPEAKER_00, 01...) │
+│     - 타임스탬프 추출               │
+│     - 신뢰도 점수 계산              │
+└─────────────────────────────────────┘
+    ↓ (💡 누가, 언제, 뭐라고 말했는지 글로 변환해요!)
+┌─────────────────────────────────────┐
+│  4. 데이터베이스 저장               │
+│     - SQLite: 전사 세그먼트         │
+│     - ChromaDB: 스마트 청킹 + 임베딩│
+└─────────────────────────────────────┘
+    ↓ (💡 변환된 글을 두 종류의 저장소에 저장해요!)
+┌─────────────────────────────────────┐
+│  5. AI 요약 생성                    │
+│     - Gemini로 주제별 요약          │
+│     - ChromaDB에 저장               │
+└─────────────────────────────────────┘
+    ↓ (💡 긴 회의 내용을 핵심만 간추려요!)
+┌─────────────────────────────────────┐
+│  6. 마인드맵 생성                   │
+│     - Gemini로 키워드 추출          │
+│     - SQLite에 저장                 │
+└─────────────────────────────────────┘
+    ↓ (💡 회의 주제들을 나무 구조로 시각화해요!)
+[회의록 뷰어 페이지로 이동]
+    ↓
+[사용자가 챗봇으로 질문]
+    ↓ (💡 "이번 회의에서 예산은 얼마였어?" 같은 질문을 해요!)
+┌─────────────────────────────────────┐
+│  7. RAG 챗봇 응답                   │
+│     - ChromaDB 벡터 검색 (상위 6개) │
+│     - Gemini Flash로 답변 생성      │
+│     - 출처 정보 반환                │
+└─────────────────────────────────────┘
+    (💡 회의록에서 관련 내용을 찾아서 답변해줘요!)
+</code></pre>
+<hr>
+<h2>📁 프로젝트 구조 (간단 버전)</h2>
+<blockquote>💡 <strong>초보자를 위한 설명</strong></blockquote>
+<blockquote>- <strong>app.py</strong>: 프로그램의 시작점 (건물의 정문 같은 곳)</blockquote>
+<blockquote>- <strong>routes/</strong>: 사용자 요청을 받아서 처리하는 곳 (은행의 각 창구)</blockquote>
+<blockquote>- <strong>services/</strong>: 복잡한 일을 처리하는 곳 (은행 뒷방의 서류 처리팀)</blockquote>
+<blockquote>- <strong>utils/</strong>: 여러 곳에서 공통으로 쓰는 도구들 (계산기, 도장, 펜 같은 것)</blockquote>
+<blockquote>- <strong>templates/</strong>: 사용자에게 보여줄 화면 디자인 (웹페이지 HTML)</blockquote>
+<blockquote>- <strong>database/</strong>: 데이터를 저장하는 곳 (서랍장)</blockquote>
+<pre><code class="language-">genminute/
+├── app.py                    # Flask 앱 진입점 (🏠 프로그램 시작!)
+├── config.py                 # 환경 변수 관리 (⚙️ 설정 모음)
+├── init_db.py                # DB 초기화 스크립트 (📦 DB 처음 만들기)
+│
+├── routes/                   # HTTP 라우트 (Blueprint)
+│   ├── auth.py              # 로그인, 로그아웃 (🔐 출입 관리)
+│   ├── meetings.py          # 회의 CRUD, 업로드 (📤 파일 올리기)
+│   ├── summary.py           # 요약, 회의록 생성 (📝 요약 만들기)
+│   ├── chat.py              # 챗봇 Q&A (💬 질문하기)
+│   └── admin.py             # Admin 전용 기능 (👑 관리자 전용)
+│
+├── services/                 # 비즈니스 로직
+│   └── upload_service.py    # 파일 업로드 처리 (🔧 복잡한 업로드 작업)
+│
+├── utils/                    # 인프라 & 유틸리티
+│   ├── stt.py               # Gemini STT (🎤 음성→글자 변환)
+│   ├── db_manager.py        # SQLite 관리 (🗄️ 일반 DB 관리)
+│   ├── vector_db_manager.py # ChromaDB 관리 (🔍 검색용 DB 관리)
+│   ├── chat_manager.py      # 챗봇 로직 (🤖 챗봇 두뇌)
+│   ├── firebase_auth.py     # Firebase 인증 (🔐 구글 로그인)
+│   ├── user_manager.py      # 사용자 권한 관리 (👤 누가 뭘 할 수 있는지)
+│   ├── decorators.py        # @login_required 등 (🚫 로그인 안하면 차단)
+│   ├── validation.py        # 입력 검증 (✅ 데이터 확인)
+│   └── analysis.py          # 화자 비중 분석 (📊 누가 얼마나 말했는지)
+│
+├── templates/                # Jinja2 HTML (🎨 화면 디자인)
+├── static/                   # CSS, JS (🖼️ 스타일, 동작)
+├── database/                 # SQLite + ChromaDB (💾 데이터 저장)
+└── uploads/                  # 업로드된 파일 (📁 사용자가 올린 파일)
+</code></pre>
+<hr>
+<h2>🔑 핵심 개념 이해</h2>
+<h3>1. <strong>싱글톤 패턴</strong></h3>
+<blockquote>🎯 <strong>쉽게 말하면?</strong> → 학교에 교장선생님이 한 분만 있는 것처럼, 각 매니저도 프로그램에서 딱 하나만 만들어져요!</blockquote>
+<p>주요 매니저 클래스들은 싱글톤으로 구현되어 있습니다:</p>
+<ul>
+<li><code>DatabaseManager</code> (일반 DB 관리자 - 단 한 명!)</li>
+<li><code>VectorDBManager</code> (검색용 DB 관리자 - 단 한 명!)</li>
+<li><code>STTManager</code> (음성 변환 관리자 - 단 한 명!)</li>
+<li><code>ChatManager</code> (챗봇 관리자 - 단 한 명!)</li>
+</ul>
+<p>→ 앱 실행 중 단 하나의 인스턴스만 존재하여 리소스 효율화</p>
+<p>→ <strong>장점</strong>: 메모리 절약, 중복 작업 방지!</p>
+<h3>2. <strong>스마트 청킹 (Smart Chunking)</strong></h3>
+<blockquote>🎯 <strong>쉽게 말하면?</strong> → 회의록을 무작정 1000자씩 자르는 게 아니라, "대화 주제가 바뀌는 시점"을 똑똑하게 찾아서 나눠요!</blockquote>
+<p>회의 전사본을 단순히 1000자씩 자르는 게 아니라:</p>
+<ul>
+<li>화자 변경 감지 (말하는 사람이 바뀌면 새 덩어리!)</li>
+<li>시간 간격 (60초 이상 공백 = 주제 전환, 새 덩어리!)</li>
+<li>의미적 일관성 유지 (같은 주제는 한 덩어리로!)</li>
+</ul>
+<p>→ RAG 검색 정확도 향상</p>
+<p>→ <strong>장점</strong>: "예산 논의"를 검색하면 예산 관련 대화만 쏙! 찾아와요!</p>
+<h3>3. <strong>RAG (Retrieval-Augmented Generation)</strong></h3>
+<blockquote>🎯 <strong>쉽게 말하면?</strong> → AI가 "상상으로 답변"하지 않고, 실제 회의록에서 내용을 찾아서 답변해요! (거짓말 방지!)</blockquote>
+<pre><code class="language-">사용자 질문 ("이번 회의 예산은 얼마야?")
+    ↓
+ChromaDB에서 관련 문서 6개 검색 (chunks 3개 + subtopic 3개)
+    ↓ (💡 예산 관련 대화 내용 6개를 찾았어요!)
+검색된 문서를 컨텍스트로 Gemini에게 전달
+    ↓ (💡 "이 6개 내용을 보고 답해줘!"라고 AI에게 알려줘요!)
+Gemini가 컨텍스트 기반으로만 답변 생성
+    ↓
+"회의록에 따르면 예산은 500만원입니다."
+</code></pre>
+<p>→ 환각(hallucination) 방지, 신뢰성 있는 답변</p>
+<p>→ <strong>장점</strong>: 없는 내용을 지어내지 않아요! 출처도 알려줘요!</p>
+<h3>4. <strong>권한 관리 3단계</strong></h3>
+<blockquote>🎯 <strong>쉽게 말하면?</strong> → 내가 쓴 일기는 내가 수정 가능, 친구한테 보여준 일기는 읽기만 가능, 선생님은 모든 일기를 볼 수 있어요!</blockquote>
+<ol>
+<li><strong>Owner</strong> (주인): 본인이 생성한 노트 (수정 가능 ✏️)</li>
+<li><strong>Shared User</strong> (공유 받은 사람): 공유받은 노트 (읽기만 가능 👀)</li>
+<li><strong>Admin</strong> (관리자): 모든 노트 접근 가능 (슈퍼 권한 👑)</li>
+</ol>
+<hr>
+<h2>🚀 빠른 시작 (로컬 실행)</h2>
+<blockquote>💡 <strong>초보자를 위한 설명</strong></blockquote>
+<blockquote>- <strong>가상환경</strong>: 프로젝트마다 독립된 파이썬 환경을 만들어요 (다른 프로젝트와 충돌 방지!)</blockquote>
+<blockquote>- <strong>.env 파일</strong>: 비밀번호 같은 중요한 설정을 저장하는 파일 (GitHub에 올리면 안돼요!)</blockquote>
+<blockquote>- <strong>API 키</strong>: 구글, OpenAI 서비스를 쓰기 위한 열쇠 (무료/유료로 발급받아야 해요!)</blockquote>
+<pre><code class="language-bash"><h1>1. 가상환경 생성 및 활성화</h1>
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+<h1>💡 독립된 파이썬 환경을 만들어요! (다른 프로젝트와 분리)</h1>
+
+<h1>2. 패키지 설치</h1>
+pip install -r requirements.txt
+<h1>💡 필요한 라이브러리들을 자동으로 설치해요!</h1>
+
+<h1>3. 환경 변수 설정 (.env 파일 생성)</h1>
+FLASK_SECRET_KEY=<랜덤키>
+GOOGLE_API_KEY=<Gemini API 키>
+OPENAI_API_KEY=<OpenAI API 키>
+FIREBASE_API_KEY=<Firebase 설정>
+<h1>... (나머지 Firebase 설정)</h1>
+<h1>💡 API 키는 구글 클라우드, OpenAI 사이트에서 발급받아요!</h1>
+
+<h1>4. DB 초기화</h1>
+python init_db.py
+<h1>💡 데이터를 저장할 빈 데이터베이스를 만들어요!</h1>
+
+<h1>5. 서버 실행</h1>
+python app.py
+<h1>→ http://localhost:5050</h1>
+<h1>💡 이제 브라우저에서 localhost:5050으로 접속하면 돼요!</h1>
+</code></pre>
+<hr>
+<h2>📈 주요 메트릭</h2>
+<table>
+<thead><tr>
+<th>항목</th>
+<th>수치</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>지원 파일 형식</strong></td>
+<td>WAV, MP3, M4A, FLAC, MP4</td>
+</tr>
+<tr>
+<td><strong>최대 파일 크기</strong></td>
+<td>500MB</td>
+</tr>
+<tr>
+<td><strong>STT 모델</strong></td>
+<td>Gemini 2.5 Pro</td>
+</tr>
+<tr>
+<td><strong>챗봇 응답 속도</strong></td>
+<td>평균 3.77초</td>
+</tr>
+<tr>
+<td><strong>챗봇 성공률</strong></td>
+<td>100% (테스트 20개 질문 기준)</td>
+</tr>
+<tr>
+<td><strong>Vector 검색 개수</strong></td>
+<td>chunks 3개 + subtopic 3개</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>📚 전체 문서 구조</h2>
+<table>
+<thead><tr>
+<th>파일명</th>
+<th>레벨</th>
+<th>읽기 시간</th>
+<th>주요 내용</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code>01_overview.md</code></td>
+<td><strong>레벨 1</strong></td>
+<td>5분</td>
+<td>프로젝트 전체 개요 및 빠른 시작 가이드</td>
+</tr>
+<tr>
+<td><code>02_architecture.md</code></td>
+<td><strong>레벨 2</strong></td>
+<td>15분</td>
+<td>시스템 아키텍처, 디렉토리 구조, 데이터 흐름</td>
+</tr>
+<tr>
+<td><code>03_authentication.md</code></td>
+<td><strong>레벨 3</strong></td>
+<td>30분</td>
+<td>Firebase 인증 및 권한 관리 시스템</td>
+</tr>
+<tr>
+<td><code>04_file_upload_stt.md</code></td>
+<td><strong>레벨 3</strong></td>
+<td>30분</td>
+<td>파일 업로드 및 Gemini STT 처리</td>
+</tr>
+<tr>
+<td><code>05_summarization_minutes.md</code></td>
+<td><strong>레벨 3</strong></td>
+<td>30분</td>
+<td>AI 요약 및 회의록 생성</td>
+</tr>
+<tr>
+<td><code>06_chatbot_rag.md</code></td>
+<td><strong>레벨 3</strong></td>
+<td>30분</td>
+<td>RAG 기반 챗봇 시스템</td>
+</tr>
+<tr>
+<td><code>07_database.md</code></td>
+<td><strong>레벨 3</strong></td>
+<td>30분</td>
+<td>SQLite & ChromaDB 스키마 설계</td>
+</tr>
+<tr>
+<td><code>08_routes_detail.md</code></td>
+<td><strong>레벨 4</strong></td>
+<td>1시간</td>
+<td>모든 HTTP 엔드포인트 상세 분석</td>
+</tr>
+<tr>
+<td><code>09_utils_detail.md</code></td>
+<td><strong>레벨 4</strong></td>
+<td>1시간</td>
+<td>utils/ 헬퍼 함수 및 매니저 클래스</td>
+</tr>
+<tr>
+<td><code>10_services_detail.md</code></td>
+<td><strong>레벨 4</strong></td>
+<td>30분</td>
+<td>파일 업로드 서비스 레이어 분석</td>
+</tr>
+<tr>
+<td><code>11_api_specification.md</code></td>
+<td><strong>레벨 5</strong></td>
+<td>실용 참고</td>
+<td>전체 API 명세서 및 curl 예시</td>
+</tr>
+<tr>
+<td><code>12_code_review_checklist.md</code></td>
+<td><strong>레벨 5</strong></td>
+<td>실용 참고</td>
+<td>코드 리뷰 체크리스트 및 개선 제안</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>🎓 학습 경로 추천</h2>
+<h3>1️⃣ 입문자 (처음 접하는 사람)</h3>
+<pre><code class="language-">01_overview.md (5분) → 02_architecture.md (15분)
+</code></pre>
+<h3>2️⃣ 백엔드 개발자 (기능 이해 및 확장)</h3>
+<pre><code class="language-">02_architecture.md → 관심 기능별 레벨3 문서 선택
+├─ 인증 시스템: 03_authentication.md
+├─ STT 처리: 04_file_upload_stt.md
+├─ AI 요약: 05_summarization_minutes.md
+├─ 챗봇: 06_chatbot_rag.md
+└─ DB 설계: 07_database.md
+</code></pre>
+<h3>3️⃣ 코드 리뷰어 (품질 검증)</h3>
+<pre><code class="language-">12_code_review_checklist.md → 레벨4 상세 분석 문서들
+</code></pre>
+<h3>4️⃣ API 통합 개발자 (프론트엔드/외부 연동)</h3>
+<pre><code class="language-">11_api_specification.md (API 전체 명세)
+</code></pre>
+<h3>5️⃣ 전체 코드 심층 분석</h3>
+<pre><code class="language-">01 → 02 → 03~07 (레벨3) → 08~10 (레벨4) → 11, 12 (레벨5)
+</code></pre>
+<hr>
+<h2>📞 다음 단계</h2>
+<ul>
+<li><strong>전체 구조 파악</strong>: <code>02_architecture.md</code>로 이동</li>
+<li><strong>기능별 상세 이해</strong>: <code>03~07</code> 번 문서 선택</li>
+<li><strong>코드 수준 분석</strong>: <code>08~10</code> 번 문서 참고</li>
+</ul>
+        </article>
+
+        <!-- 이전/다음 페이지 네비게이션 -->
+        <nav class="page-nav">
+            
+            <a href="02_architecture.html" class="next">다음: 아키텍처 →</a>
+        </nav>
+    </main>
+
+    <!-- JavaScript -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+</body>
+</html>

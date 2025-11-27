@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minute AI - 문서 가이드</title>
+    <link rel="stylesheet" href="assets/css/main.css">
+    <style>
+        .hero {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 1rem;
+            margin-bottom: 3rem;
+        }
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            border: none;
+            color: white;
+        }
+        .hero p {
+            font-size: 1.25rem;
+            opacity: 0.9;
+        }
+        .doc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        .doc-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            transition: all 0.3s;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        .doc-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            border-color: var(--primary);
+        }
+        .doc-card h3 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-size: 1.25rem;
+        }
+        .doc-card .meta {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+        .doc-card .description {
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+        .level-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .level-1 { background: #DBEAFE; color: #1E40AF; }
+        .level-2 { background: #D1FAE5; color: #065F46; }
+        .level-3 { background: #FEF3C7; color: #92400E; }
+        .level-4 { background: #FCE7F3; color: #9F1239; }
+        .level-5 { background: #F3E8FF; color: #6B21A8; }
+        .quick-start {
+            background: var(--bg-sidebar);
+            padding: 2rem;
+            border-radius: 0.75rem;
+            margin-top: 3rem;
+        }
+        .quick-start h2 {
+            margin-top: 0;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body style="display: block;">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 3rem;">
+        <!-- Hero Section -->
+        <div class="hero">
+            <h1>📚 Minute AI 문서 가이드</h1>
+            <p>AI 기반 회의록 자동 생성 플랫폼 - 전체 문서</p>
+        </div>
+
+        <!-- 문서 카드 그리드 -->
+        <div class="doc-grid">
+            <!-- 01. 개요 -->
+            <a href="01_overview.html" class="doc-card">
+                <h3>01. 프로젝트 개요</h3>
+                <div class="meta">
+                    <span class="level-badge level-1">레벨 1</span>
+                    <span>⏱️ 5분</span>
+                </div>
+                <p class="description">
+                    처음 프로젝트를 접하는 사람을 위한 빠른 이해 가이드.
+                    전체 시스템 플로우와 핵심 개념을 한눈에 파악할 수 있습니다.
+                </p>
+            </a>
+
+            <!-- 02. 아키텍처 -->
+            <a href="02_architecture.html" class="doc-card">
+                <h3>02. 시스템 아키텍처</h3>
+                <div class="meta">
+                    <span class="level-badge level-2">레벨 2</span>
+                    <span>⏱️ 15분</span>
+                </div>
+                <p class="description">
+                    전체 시스템 구조와 계층별 역할을 이해합니다.
+                    디렉토리 구조, 의존성 그래프, 데이터 흐름을 다룹니다.
+                </p>
+            </a>
+
+            <!-- 03. 인증 -->
+            <a href="03_authentication.html" class="doc-card">
+                <h3>03. 인증 시스템</h3>
+                <div class="meta">
+                    <span class="level-badge level-3">레벨 3</span>
+                    <span>⏱️ 30분</span>
+                </div>
+                <p class="description">
+                    Firebase 인증 및 권한 관리 시스템.
+                    Google OAuth 로그인, 세션 관리, 3단계 권한 체계를 설명합니다.
+                </p>
+            </a>
+
+            <!-- 04. 파일 업로드 & STT -->
+            <a href="04_file_upload_stt.html" class="doc-card">
+                <h3>04. 파일 업로드 & STT</h3>
+                <div class="meta">
+                    <span class="level-badge level-3">레벨 3</span>
+                    <span>⏱️ 30분</span>
+                </div>
+                <p class="description">
+                    파일 업로드 처리 및 Gemini STT 시스템.
+                    화자 분리, 타임스탬프 추출, 신뢰도 평가를 다룹니다.
+                </p>
+            </a>
+
+            <!-- 05. 요약 & 회의록 -->
+            <a href="05_summarization_minutes.html" class="doc-card">
+                <h3>05. 요약 & 회의록</h3>
+                <div class="meta">
+                    <span class="level-badge level-3">레벨 3</span>
+                    <span>⏱️ 30분</span>
+                </div>
+                <p class="description">
+                    AI 기반 문단 요약 및 정식 회의록 생성.
+                    Gemini를 활용한 주제별 요약과 마인드맵 생성을 설명합니다.
+                </p>
+            </a>
+
+            <!-- 06. 챗봇 (RAG) -->
+            <a href="06_chatbot_rag.html" class="doc-card">
+                <h3>06. 챗봇 (RAG)</h3>
+                <div class="meta">
+                    <span class="level-badge level-3">레벨 3</span>
+                    <span>⏱️ 30분</span>
+                </div>
+                <p class="description">
+                    RAG 기반 회의록 챗봇 시스템.
+                    ChromaDB 벡터 검색과 Gemini를 결합한 질의응답을 다룹니다.
+                </p>
+            </a>
+
+            <!-- 07. 데이터베이스 -->
+            <a href="07_database.html" class="doc-card">
+                <h3>07. 데이터베이스</h3>
+                <div class="meta">
+                    <span class="level-badge level-3">레벨 3</span>
+                    <span>⏱️ 30분</span>
+                </div>
+                <p class="description">
+                    SQLite & ChromaDB 스키마 설계.
+                    테이블 구조, 관계, 인덱스 전략을 상세히 설명합니다.
+                </p>
+            </a>
+
+            <!-- 08. 라우트 상세 -->
+            <a href="08_routes_detail.html" class="doc-card">
+                <h3>08. 라우트 상세</h3>
+                <div class="meta">
+                    <span class="level-badge level-4">레벨 4</span>
+                    <span>⏱️ 1시간</span>
+                </div>
+                <p class="description">
+                    모든 HTTP 엔드포인트의 상세 분석.
+                    Blueprint 구조, 요청/응답 예시, 에러 핸들링을 다룹니다.
+                </p>
+            </a>
+
+            <!-- 09. 유틸리티 상세 -->
+            <a href="09_utils_detail.html" class="doc-card">
+                <h3>09. 유틸리티 상세</h3>
+                <div class="meta">
+                    <span class="level-badge level-4">레벨 4</span>
+                    <span>⏱️ 1시간</span>
+                </div>
+                <p class="description">
+                    utils/ 헬퍼 함수 및 매니저 클래스 심층 분석.
+                    싱글톤 패턴, 스마트 청킹 알고리즘 등을 설명합니다.
+                </p>
+            </a>
+
+            <!-- 10. 서비스 상세 -->
+            <a href="10_services_detail.html" class="doc-card">
+                <h3>10. 서비스 상세</h3>
+                <div class="meta">
+                    <span class="level-badge level-4">레벨 4</span>
+                    <span>⏱️ 30분</span>
+                </div>
+                <p class="description">
+                    파일 업로드 서비스 레이어 분석.
+                    비즈니스 로직, 에러 처리, SSE 스트리밍을 다룹니다.
+                </p>
+            </a>
+
+            <!-- 11. API 명세 -->
+            <a href="11_api_specification.html" class="doc-card">
+                <h3>11. API 명세</h3>
+                <div class="meta">
+                    <span class="level-badge level-5">레벨 5</span>
+                    <span>⏱️ 실용 참고</span>
+                </div>
+                <p class="description">
+                    전체 API 명세서 및 curl 예시.
+                    모든 엔드포인트의 요청/응답 형식을 정리했습니다.
+                </p>
+            </a>
+
+            <!-- 12. 코드 리뷰 -->
+            <a href="12_code_review_checklist.html" class="doc-card">
+                <h3>12. 코드 리뷰 체크리스트</h3>
+                <div class="meta">
+                    <span class="level-badge level-5">레벨 5</span>
+                    <span>⏱️ 실용 참고</span>
+                </div>
+                <p class="description">
+                    코드 리뷰 체크리스트 및 개선 제안.
+                    품질 검증, 보안, 성능 최적화 항목을 포함합니다.
+                </p>
+            </a>
+        </div>
+
+        <!-- 빠른 시작 가이드 -->
+        <div class="quick-start">
+            <h2>🚀 빠른 시작 가이드</h2>
+            <h3>입문자 (처음 접하는 사람)</h3>
+            <p>
+                <a href="01_overview.html">01. 개요</a> (5분) →
+                <a href="02_architecture.html">02. 아키텍처</a> (15분)
+            </p>
+
+            <h3>백엔드 개발자 (기능 이해 및 확장)</h3>
+            <p>
+                <a href="02_architecture.html">02. 아키텍처</a> → 관심 기능별 레벨3 문서 선택
+            </p>
+
+            <h3>코드 리뷰어 (품질 검증)</h3>
+            <p>
+                <a href="12_code_review_checklist.html">12. 코드 리뷰</a> → 레벨4 상세 분석 문서들
+            </p>
+
+            <h3>API 통합 개발자</h3>
+            <p>
+                <a href="11_api_specification.html">11. API 명세</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>
